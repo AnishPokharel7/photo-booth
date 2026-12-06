@@ -57,10 +57,10 @@ export function MemoriesSection() {
   return (
     <section
       id="memories"
-      className="py-20 md:py-28 lg:py-32 bg-ivory"
+      className="section-padding bg-ivory"
       aria-labelledby="memories-heading"
     >
-      <div className="container">
+      <div className="container-page">
         <div className="max-w-2xl mx-auto text-center mb-12 md:mb-16">
           <h2
             id="memories-heading"

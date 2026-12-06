@@ -47,10 +47,10 @@ export function ProductPreviewSection() {
   return (
     <section
       id="product-preview"
-      className="py-20 md:py-28 lg:py-32 bg-background"
+      className="section-padding bg-background"
       aria-labelledby="product-preview-heading"
     >
-      <div className="container">
+      <div className="container-page">
         <div className="max-w-2xl mx-auto text-center mb-12 md:mb-16">
           <h2
             id="product-preview-heading"

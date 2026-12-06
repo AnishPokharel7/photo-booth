@@ -55,7 +55,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </nav>
           </aside>
           <main className="flex-1 lg:ml-0 min-w-0" id="main-content">
-            <div className="w-full max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-8 md:py-12">
+            <div className="container-page section-padding">
               <div className="animate-pulse space-y-6">
                 <div className="h-8 w-1/3 bg-muted rounded-lg" aria-hidden="true" />
                 <div className="h-6 w-1/4 bg-muted rounded-lg" aria-hidden="true" />
@@ -132,7 +132,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         )}
 
         <main className="flex-1 lg:ml-0 min-w-0" id="main-content">
-          <div className="w-full max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-8 md:py-12">
+          <div className="container-page section-padding">
             {children}
           </div>
         </main>

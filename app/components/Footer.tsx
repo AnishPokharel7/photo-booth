@@ -32,7 +32,7 @@ export function Footer() {
       className="bg-background border-t border-border"
       role="contentinfo"
     >
-      <div className="container py-12 md:py-16">
+      <div className="container-page section-padding">
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12 mb-12 md:mb-16">
           <div className="lg:col-span-1">
             <Link

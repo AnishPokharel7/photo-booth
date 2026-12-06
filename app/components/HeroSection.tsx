@@ -7,10 +7,10 @@ export function HeroSection() {
   return (
     <section
       id="hero"
-      className="relative min-h-screen flex items-center justify-center pt-16 md:pt-20 pb-20 md:pb-28 overflow-hidden"
+      className="section-padding relative min-h-screen flex items-center justify-center overflow-hidden"
       aria-labelledby="hero-heading"
     >
-      <div className="container">
+      <div className="container-page">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <div className="text-center lg:text-left animate-slide-up" style={{ animationDelay: "100ms" }}>
             <p className="text-sm font-medium text-accent tracking-widest uppercase mb-6 animate-fade-in" style={{ animationDelay: "200ms" }}>

@@ -106,7 +106,7 @@ export function Header() {
         className="fixed top-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-sm border-b border-border"
         role="banner"
       >
-        <div className="container">
+        <div className="container-page">
           <nav className="flex items-center justify-between h-16 md:h-20" aria-label="Main navigation">
             <Link
               href="/"
@@ -159,7 +159,7 @@ export function Header() {
       }`}
       role="banner"
     >
-      <div className="container">
+      <div className="container-page">
         <nav
           className="flex items-center justify-between h-16 md:h-20"
           aria-label="Main navigation"

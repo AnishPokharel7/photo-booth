@@ -4,10 +4,10 @@ export function IntroductionSection() {
   return (
     <section
       id="introduction"
-      className="py-20 md:py-28 lg:py-32 bg-background"
+      className="section-padding bg-background"
       aria-labelledby="intro-heading"
     >
-      <div className="container">
+      <div className="container-page">
         <div className="max-w-3xl mx-auto text-center">
           <h2
             id="intro-heading"

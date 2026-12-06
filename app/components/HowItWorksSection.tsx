@@ -74,10 +74,10 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="py-20 md:py-28 lg:py-32 bg-ivory"
+      className="section-padding bg-ivory"
       aria-labelledby="how-it-works-heading"
     >
-      <div className="container">
+      <div className="container-page">
         <div className="max-w-2xl mx-auto text-center mb-16 md:mb-20">
           <h2
             id="how-it-works-heading"

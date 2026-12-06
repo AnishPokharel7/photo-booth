@@ -386,8 +386,8 @@ export default function BoothRoomPage() {
 
   return (
     <div className="min-h-screen bg-charcoal text-warm-white">
-      <header className="fixed top-0 left-0 right-0 z-40 bg-charcoal/95 backdrop-blur-sm border-b border-border px-4 py-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <header className="fixed top-0 left-0 right-0 z-40 bg-charcoal/95 backdrop-blur-sm border-b border-border py-3">
+        <div className="container-page flex items-center justify-between">
           <div className="flex items-center gap-3">
             <LinkIcon className="h-6 w-6 text-accent" aria-hidden="true" />
             <span className="font-display font-medium text-xl">Together Booth</span>
@@ -405,13 +405,13 @@ export default function BoothRoomPage() {
             </Button>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto mt-2 text-center text-sm text-muted-foreground">
+        <div className="container-page mt-2 text-center text-sm text-muted-foreground">
           {getStateMessage()}
         </div>
       </header>
 
-      <main className="pt-20 pb-24 px-4">
-        <div className="max-w-7xl mx-auto">
+      <main className="pt-20 pb-24">
+        <div className="container-page">
           {state === "preview" && previewImage && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/95" role="dialog" aria-modal="true" aria-label="Photo preview">
               <div className="relative w-full max-w-4xl">

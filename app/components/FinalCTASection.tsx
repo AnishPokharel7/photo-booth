@@ -6,7 +6,7 @@ export function FinalCTASection() {
   return (
     <section
       id="final-cta"
-      className="py-20 md:py-28 lg:py-32 bg-charcoal relative overflow-hidden"
+      className="section-padding bg-charcoal relative overflow-hidden"
       aria-labelledby="final-cta-heading"
     >
       <div className="absolute inset-0 bg-gradient-to-br from-rose/10 via-transparent to-stone/10" aria-hidden="true" />
@@ -15,7 +15,7 @@ export function FinalCTASection() {
         <div className="absolute bottom-20 right-10 w-72 h-72 bg-stone/20 rounded-full blur-3xl" />
       </div>
 
-      <div className="container relative z-10">
+      <div className="container-page relative z-10">
         <div className="max-w-2xl mx-auto text-center">
           <h2
             id="final-cta-heading"

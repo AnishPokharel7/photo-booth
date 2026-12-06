@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { joinRoom } from "@/lib/rooms-store";
 
 export async function POST(
   request: NextRequest,
@@ -11,13 +12,14 @@ export async function POST(
     return NextResponse.json({ error: "Display name required" }, { status: 400 });
   }
 
+  const result = joinRoom(roomId, token, displayName);
+  if ("error" in result) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
+  }
+
   return NextResponse.json({
     success: true,
     roomId,
-    participant: {
-      id: "participant-" + Date.now(),
-      name: displayName,
-      joinedAt: new Date().toISOString(),
-    },
+    participant: result.participant,
   });
 }

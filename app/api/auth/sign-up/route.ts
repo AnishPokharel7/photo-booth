@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Email already in use" }, { status: 409 });
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       user: {
         id: "user-" + Date.now(),
         email,
@@ -22,6 +22,14 @@ export async function POST(request: NextRequest) {
         updated_at: new Date().toISOString(),
       },
     });
+    response.cookies.set("tb_session", "demo-session", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+    return response;
   } catch {
     return NextResponse.json({ error: "Sign up failed" }, { status: 500 });
   }

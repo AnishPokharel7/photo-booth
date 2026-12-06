@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createRoom } from "@/lib/rooms-store";
 
 export async function POST(request: NextRequest) {
   try {
@@ -8,13 +9,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Display name required for guest booth" }, { status: 400 });
     }
 
-    const roomId = "room-" + Date.now();
-    const inviteToken = "invite-" + Math.random().toString(36).substring(2, 15);
-    const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/booth/${roomId}?token=${inviteToken}`;
+    const { room, token: inviteToken } = createRoom({
+      mode,
+      displayName,
+      coupleId,
+    });
+    const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/invite/${inviteToken}`;
 
     return NextResponse.json({
       room: {
-        id: roomId,
+        id: room.id,
         inviteLink,
         inviteToken,
         mode,

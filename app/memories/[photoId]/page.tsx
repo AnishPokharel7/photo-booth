@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, Heart, HeartOff, Download, Trash2, Edit2, Share2, Calendar, Tag, Image as ImageIcon } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -11,6 +11,12 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import {
+  deleteLocalMemory,
+  getLocalMemories,
+  updateLocalMemory,
+  type LocalMemory,
+} from "@/lib/local-memory";
 
 const filterStyles = {
   natural: "bg-gradient-to-br from-rose-light/20 via-warm-white to-stone-light/20",
@@ -18,26 +24,26 @@ const filterStyles = {
   bw: "bg-gradient-to-br from-gray-100 via-gray-200 to-gray-100",
 };
 
-const mockPhoto = {
-  id: "1",
-  caption: "First booth together 💛",
-  date: "Dec 6, 2026",
-  filter: "natural" as const,
-  favorite: true,
-  albumId: "1",
-  albumName: "Our first month",
-};
-
 export default function PhotoDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const { showToast } = useToast();
   const photoId = params.photoId as string;
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean }>({ open: false });
-  const [editDialog, setEditDialog] = useState<{ open: boolean; caption: string }>({ open: false, caption: mockPhoto.caption || "" });
+  const [editDialog, setEditDialog] = useState<{ open: boolean; caption: string }>({ open: false, caption: "" });
+  const [photo, setPhoto] = useState<LocalMemory | null>(null);
 
-  const photo = mockPhoto;
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setPhoto(getLocalMemories().find((memory) => memory.id === photoId) || null);
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [photoId]);
 
   const handleFavorite = () => {
+    if (!photo) return;
+    updateLocalMemory(photo.id, { favorite: !photo.favorite });
+    setPhoto({ ...photo, favorite: !photo.favorite });
     showToast({
       type: "success",
       title: "Updated",
@@ -46,6 +52,11 @@ export default function PhotoDetailPage() {
   };
 
   const handleDownload = () => {
+    if (!photo) return;
+    const link = document.createElement("a");
+    link.href = photo.dataUrl;
+    link.download = `together-booth-${photo.id}.jpg`;
+    link.click();
     showToast({ type: "success", title: "Downloaded", message: "Photo saved to your device." });
   };
 
@@ -54,14 +65,39 @@ export default function PhotoDetailPage() {
   };
 
   const confirmDelete = () => {
+    if (photo) deleteLocalMemory(photo.id);
     showToast({ type: "success", title: "Deleted", message: "Photo removed from memories." });
     setDeleteDialog({ open: false });
+    router.push("/memories");
   };
 
   const handleSaveCaption = () => {
+    if (photo) {
+      updateLocalMemory(photo.id, { caption: editDialog.caption.trim() });
+      setPhoto({ ...photo, caption: editDialog.caption.trim() });
+    }
     showToast({ type: "success", title: "Saved", message: "Caption updated." });
     setEditDialog({ open: false, caption: "" });
   };
+
+  if (!photo) {
+    return (
+      <AppLayout>
+        <EmptyState
+          icon={<ImageIcon className="h-16 w-16" aria-hidden="true" />}
+          title="Memory not found"
+          description="This photo is no longer available in this browser."
+          action={<Link href="/memories"><Button>Back to memories</Button></Link>}
+        />
+      </AppLayout>
+    );
+  }
+
+  const formattedDate = new Date(photo.date).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
 
   return (
     <AppLayout>
@@ -78,6 +114,7 @@ export default function PhotoDetailPage() {
       <div className="max-w-3xl mx-auto space-y-6">
         <Card variant="outlined" padding="none" className="overflow-hidden">
           <div className={`aspect-[4/3] relative ${filterStyles[photo.filter]}`}>
+            <img src={photo.dataUrl} alt={photo.caption || "Together Booth memory"} className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 flex items-center justify-center">
               <svg className="h-24 w-24 text-charcoal/10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -89,7 +126,7 @@ export default function PhotoDetailPage() {
                 <ImageIcon className="h-3 w-3" aria-hidden="true" />
                 Together Booth
               </span>
-              <span>{photo.date}</span>
+              <span>{formattedDate}</span>
             </div>
           </div>
         </Card>
@@ -108,7 +145,7 @@ export default function PhotoDetailPage() {
               </Badge>
               {photo.albumId && (
                 <Badge variant="secondary" size="sm">
-                  {photo.albumName}
+                  Saved album
                 </Badge>
               )}
             </div>
@@ -138,7 +175,7 @@ export default function PhotoDetailPage() {
           <div className="pt-4 border-t border-border space-y-3">
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <Calendar className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-              <span>Captured on {photo.date}</span>
+              <span>Captured on {formattedDate}</span>
             </div>
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <ImageIcon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
@@ -147,7 +184,7 @@ export default function PhotoDetailPage() {
             {photo.albumId && (
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <Tag className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                <span>Album: {photo.albumName}</span>
+                <span>Saved album</span>
               </div>
             )}
           </div>

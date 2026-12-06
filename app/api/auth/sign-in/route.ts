@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (email === "demo@togetherbooth.com" && password === "demo123456") {
-      return NextResponse.json({
+      const response = NextResponse.json({
         user: {
           id: "user-1",
           email: "demo@togetherbooth.com",
@@ -27,6 +27,14 @@ export async function POST(request: NextRequest) {
           updated_at: new Date().toISOString(),
         },
       });
+      response.cookies.set("tb_session", "demo-session", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+      return response;
     }
 
     return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });

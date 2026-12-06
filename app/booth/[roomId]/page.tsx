@@ -6,6 +6,7 @@ import { Camera, Video, VideoOff, X, Download, RotateCcw, Save, AlertCircle, Use
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
+import { saveLocalMemory } from "@/lib/local-memory";
 
 type BoothState = "waiting" | "connecting" | "ready" | "countdown" | "capturing" | "preview" | "saving" | "error";
 type ConnectionStatus = "connecting" | "connected" | "disconnected" | "failed";
@@ -38,6 +39,7 @@ export default function BoothRoomPage() {
   const [remoteParticipant, setRemoteParticipant] = useState<Participant | null>(null);
   const [countdown, setCountdown] = useState(COUNTDOWN_DURATION);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewCaption, setPreviewCaption] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [localCameraEnabled, setLocalCameraEnabled] = useState(true);
@@ -50,6 +52,9 @@ export default function BoothRoomPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const countdownRef = useRef<NodeJS.Timeout | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  const localPeerIdRef = useRef<string>(crypto.randomUUID());
 
   const cleanup = useCallback(() => {
     if (countdownRef.current) {
@@ -66,6 +71,10 @@ export default function BoothRoomPage() {
     if (remoteVideoRef.current) {
       remoteVideoRef.current.srcObject = null;
     }
+    peerConnectionRef.current?.close();
+    peerConnectionRef.current = null;
+    channelRef.current?.close();
+    channelRef.current = null;
   }, []);
 
   const requestCameraPermission = async () => {
@@ -80,6 +89,9 @@ export default function BoothRoomPage() {
       localStreamRef.current = stream;
       setLocalVideoSrc(stream);
       setLocalParticipant((prev) => ({ ...prev, hasCamera: true, hasPermission: true }));
+      channelRef.current?.postMessage({ type: "camera-ready", peerId: localPeerIdRef.current });
+      setState("ready");
+      setConnectionStatus("connected");
       setError(null);
       return stream;
     } catch (err) {
@@ -95,29 +107,34 @@ export default function BoothRoomPage() {
     }
   };
 
+  const startSyncedCountdown = (targetTime: number) => {
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    setState("countdown");
+
+    countdownRef.current = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((targetTime - Date.now()) / 800));
+      setCountdown(remaining);
+      if (remaining === 0) {
+        if (countdownRef.current) {
+          clearInterval(countdownRef.current);
+          countdownRef.current = null;
+        }
+        capturePhoto();
+      }
+    }, 100);
+  };
+
   const handleStartCapture = () => {
     if (state !== "ready") return;
     if (!localParticipant.hasCamera || !remoteParticipant?.hasCamera) {
       setError("Both cameras must be ready to capture");
       return;
     }
-
-    setState("countdown");
-    setCountdown(COUNTDOWN_DURATION);
-
-    countdownRef.current = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          if (countdownRef.current) {
-            clearInterval(countdownRef.current);
-            countdownRef.current = null;
-          }
-          capturePhoto();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 800);
+    // Date.now is intentionally used at event time for synchronized countdown targets.
+    // eslint-disable-next-line react-hooks/purity
+    const targetTime = Date.now() + (COUNTDOWN_DURATION + 1) * 800;
+    channelRef.current?.postMessage({ type: "capture-start", targetTime });
+    startSyncedCountdown(targetTime);
   };
 
   const capturePhoto = () => {
@@ -184,10 +201,20 @@ export default function BoothRoomPage() {
     if (!previewImage) return;
     setState("saving");
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      saveLocalMemory({
+        id: crypto.randomUUID(),
+        dataUrl: previewImage,
+        caption: previewCaption.trim(),
+        date: new Date().toISOString(),
+        filter: "natural",
+        favorite: false,
+        albumId: null,
+        createdAt: new Date().toISOString(),
+      });
       showToast({ type: "success", title: "Saved!", message: "Photo added to your memories." });
       setState("ready");
       setPreviewImage(null);
+      setPreviewCaption("");
     } catch {
       showToast({ type: "error", title: "Save failed", message: "Please try again." });
       setState("preview");
@@ -216,6 +243,103 @@ export default function BoothRoomPage() {
     };
   }, [cleanup]);
 
+  useEffect(() => {
+    if (!("BroadcastChannel" in window)) return;
+
+    const channel = new BroadcastChannel(`together-booth:${roomId}`);
+    channelRef.current = channel;
+
+    const createPeerConnection = () => {
+      if (peerConnectionRef.current) return peerConnectionRef.current;
+      const connection = new RTCPeerConnection({
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+      });
+      peerConnectionRef.current = connection;
+      localStreamRef.current?.getTracks().forEach((track) => connection.addTrack(track, localStreamRef.current!));
+      connection.ontrack = (event) => {
+        const stream = event.streams[0];
+        if (!stream) return;
+        setRemoteVideoSrc(stream);
+        setRemoteParticipant((prev) => prev ? { ...prev, hasCamera: true, hasPermission: true } : {
+          id: "partner",
+          name: "Partner",
+          isLocal: false,
+          hasCamera: true,
+          hasPermission: true,
+        });
+        setConnectionStatus("connected");
+      };
+      connection.onicecandidate = (event) => {
+        if (event.candidate) {
+          channel.postMessage({ type: "ice", candidate: event.candidate, peerId: localPeerIdRef.current });
+        }
+      };
+      connection.onconnectionstatechange = () => {
+        if (connection.connectionState === "connected") setConnectionStatus("connected");
+        if (connection.connectionState === "disconnected" || connection.connectionState === "failed") {
+          setConnectionStatus("disconnected");
+        }
+      };
+      return connection;
+    };
+
+    channel.onmessage = async (event) => {
+      const message = event.data as {
+        type: string;
+        peerId?: string;
+        candidate?: RTCIceCandidateInit;
+        offer?: RTCSessionDescriptionInit;
+        answer?: RTCSessionDescriptionInit;
+        targetTime?: number;
+      };
+      if (!message.peerId || message.peerId === localPeerIdRef.current) return;
+
+      if (message.type === "hello") {
+        setRemoteParticipant({
+          id: message.peerId,
+          name: "Partner",
+          isLocal: false,
+          hasCamera: false,
+          hasPermission: false,
+        });
+        if (localPeerIdRef.current < message.peerId) {
+          const connection = createPeerConnection();
+          const offer = await connection.createOffer();
+          await connection.setLocalDescription(offer);
+          channel.postMessage({ type: "offer", offer, peerId: localPeerIdRef.current });
+        }
+      }
+      if (message.type === "camera-ready") {
+        setRemoteParticipant((prev) => prev ? { ...prev, hasCamera: true, hasPermission: true } : {
+          id: message.peerId || "partner",
+          name: "Partner",
+          isLocal: false,
+          hasCamera: true,
+          hasPermission: true,
+        });
+      }
+      if (message.type === "offer" && message.offer) {
+        const connection = createPeerConnection();
+        await connection.setRemoteDescription(message.offer);
+        const answer = await connection.createAnswer();
+        await connection.setLocalDescription(answer);
+        channel.postMessage({ type: "answer", answer, peerId: localPeerIdRef.current });
+      }
+      if (message.type === "answer" && message.answer) {
+        await peerConnectionRef.current?.setRemoteDescription(message.answer);
+      }
+      if (message.type === "ice" && message.candidate) {
+        await peerConnectionRef.current?.addIceCandidate(message.candidate);
+      }
+      if (message.type === "capture-start" && message.targetTime) {
+        startSyncedCountdown(message.targetTime);
+      }
+    };
+
+    channel.postMessage({ type: "hello", peerId: localPeerIdRef.current });
+    return () => channel.close();
+  }, [roomId]);
+
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -224,25 +348,6 @@ export default function BoothRoomPage() {
       mountedRef.current = false;
     };
   }, []);
-
-  useEffect(() => {
-    if ((state === "waiting" || state === "connecting") && !permissionRequested) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      requestCameraPermission()
-        .then(() => {
-          if (mountedRef.current) {
-            setState("ready");
-            setConnectionStatus("connected");
-          }
-        })
-        .catch(() => {
-          if (mountedRef.current) {
-            setState("error");
-            setConnectionStatus("failed");
-          }
-        });
-    }
-  }, [state, permissionRequested]);
 
   useEffect(() => {
     if (localVideoRef.current && localVideoSrc) {
@@ -312,6 +417,17 @@ export default function BoothRoomPage() {
               <div className="relative w-full max-w-4xl">
                 <div className="aspect-[16/9] rounded-lg overflow-hidden shadow-2xl border border-border">
                   <img src={previewImage} alt="Captured photo preview" className="w-full h-full object-cover" />
+                </div>
+                <div className="mt-4">
+                  <label htmlFor="memory-caption" className="block text-sm text-warm-white mb-2">Caption</label>
+                  <input
+                    id="memory-caption"
+                    value={previewCaption}
+                    onChange={(event) => setPreviewCaption(event.target.value)}
+                    maxLength={120}
+                    placeholder="A moment worth keeping..."
+                    className="w-full rounded-lg border border-border bg-charcoal px-4 py-3 text-warm-white placeholder:text-muted-foreground"
+                  />
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center mt-4">
                   <Button variant="secondary" onClick={handleRetake} className="w-full sm:w-auto gap-2">

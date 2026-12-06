@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Camera, Images, Heart, Plus, ExternalLink, User, Calendar, Mail } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -10,21 +11,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useAuth } from "@/lib/auth";
-
-const recentPhotos = [
-  {
-    id: "1",
-    caption: "First booth together 💛",
-    date: "Dec 6, 2026",
-    filter: "natural",
-  },
-  {
-    id: "2",
-    caption: "Matching sweaters",
-    date: "Nov 28, 2026",
-    filter: "warm",
-  },
-];
+import { getLocalMemories, type LocalMemory } from "@/lib/local-memory";
 
 const filterStyles = {
   natural: "bg-gradient-to-br from-rose-light/20 via-warm-white to-stone-light/20",
@@ -34,6 +21,12 @@ const filterStyles = {
 
 export default function DashboardPage() {
   const { user, couple, loading } = useAuth();
+  const [recentPhotos, setRecentPhotos] = useState<LocalMemory[]>([]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setRecentPhotos(getLocalMemories()), 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   if (loading) {
     return (
@@ -149,7 +142,7 @@ export default function DashboardPage() {
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Memories</p>
-                      <p className="font-medium text-charcoal">2 photos</p>
+                      <p className="font-medium text-charcoal">{recentPhotos.length} photos</p>
                     </div>
                   </div>
                 </div>
@@ -200,6 +193,7 @@ export default function DashboardPage() {
                       {recentPhotos.map((photo) => (
                         <Link key={photo.id} href={`/memories/${photo.id}`} className="group">
                           <div className={`aspect-[4/5] rounded-lg overflow-hidden ${filterStyles[photo.filter as keyof typeof filterStyles]} relative`}>
+                            <img src={photo.dataUrl} alt={photo.caption || "Together Booth memory"} className="absolute inset-0 h-full w-full object-cover" />
                             <div className="absolute inset-0 flex items-center justify-center">
                               <svg className="h-12 w-12 text-charcoal/10 group-hover:text-charcoal/20 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -212,7 +206,7 @@ export default function DashboardPage() {
                             </div>
                           </div>
                           <p className="mt-2 text-sm font-medium text-charcoal line-clamp-1">{photo.caption}</p>
-                          <p className="text-xs text-muted-foreground">{photo.date}</p>
+                          <p className="text-xs text-muted-foreground">{new Date(photo.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
                         </Link>
                       ))}
                     </div>

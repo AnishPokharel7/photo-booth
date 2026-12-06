@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Camera, Image, Heart, HeartOff, Download, MoreVertical, Trash2, Calendar, Filter, ChevronDown } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -11,15 +11,12 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-
-interface Photo {
-  id: string;
-  caption?: string | null;
-  date: string;
-  filter: "natural" | "warm" | "bw";
-  favorite: boolean;
-  albumId?: string | null;
-}
+import {
+  deleteLocalMemory,
+  getLocalMemories,
+  updateLocalMemory,
+  type LocalMemory,
+} from "@/lib/local-memory";
 
 const filterStyles = {
   natural: "bg-gradient-to-br from-rose-light/20 via-warm-white to-stone-light/20",
@@ -27,21 +24,20 @@ const filterStyles = {
   bw: "bg-gradient-to-br from-gray-100 via-gray-200 to-gray-100",
 };
 
-const mockPhotos: Photo[] = [
-  { id: "1", caption: "First booth together 💛", date: "Dec 6, 2026", filter: "natural", favorite: true, albumId: "1" },
-  { id: "2", caption: "Matching sweaters, matching smiles", date: "Nov 28, 2026", filter: "warm", favorite: false, albumId: "1" },
-  { id: "3", caption: "The silly face contest", date: "Nov 15, 2026", filter: "bw", favorite: true, albumId: null },
-  { id: "4", caption: "Coffee date across time zones", date: "Nov 3, 2026", filter: "natural", favorite: false, albumId: null },
-  { id: "5", caption: "Anniversary #3", date: "Oct 22, 2026", filter: "warm", favorite: true, albumId: "2" },
-  { id: "6", caption: "Just a random Tuesday", date: "Oct 8, 2026", filter: "natural", favorite: false, albumId: null },
-];
+const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 export default function MemoriesPage() {
   const { showToast } = useToast();
-  const [photos, setPhotos] = useState<Photo[]>(mockPhotos);
+  const [photos, setPhotos] = useState<LocalMemory[]>([]);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; photoId: string | null }>({ open: false, photoId: null });
   const [filter, setFilter] = useState<"all" | "favorites" | "recent">("all");
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setPhotos(getLocalMemories()), 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   const filteredPhotos = photos.filter((photo) => {
     if (filter === "favorites") return photo.favorite;
@@ -50,17 +46,24 @@ export default function MemoriesPage() {
   });
 
   const handleFavorite = (id: string) => {
-    setPhotos((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, favorite: !p.favorite } : p))
-    );
+    const photo = photos.find((item) => item.id === id);
+    if (!photo) return;
+    updateLocalMemory(id, { favorite: !photo.favorite });
+    setPhotos((prev) => prev.map((item) => item.id === id ? { ...item, favorite: !item.favorite } : item));
     showToast({
       type: "success",
       title: "Updated",
-      message: `Photo ${photos.find((p) => p.id === id)?.favorite ? "removed from" : "added to"} favorites`,
+      message: `Photo ${photo.favorite ? "removed from" : "added to"} favorites`,
     });
   };
 
   const handleDownload = (id: string) => {
+    const photo = photos.find((item) => item.id === id);
+    if (!photo) return;
+    const link = document.createElement("a");
+    link.href = photo.dataUrl;
+    link.download = `together-booth-${id}.jpg`;
+    link.click();
     showToast({ type: "success", title: "Downloaded", message: "Photo saved to your device." });
   };
 
@@ -70,6 +73,7 @@ export default function MemoriesPage() {
 
   const confirmDelete = () => {
     if (deleteDialog.photoId) {
+      deleteLocalMemory(deleteDialog.photoId);
       setPhotos((prev) => prev.filter((p) => p.id !== deleteDialog.photoId));
       showToast({ type: "success", title: "Deleted", message: "Photo removed from memories." });
     }
@@ -161,6 +165,7 @@ export default function MemoriesPage() {
               <Link key={photo.id} href={`/memories/${photo.id}`} className="group">
                 <Card variant="outlined" padding="none" className="overflow-hidden h-full">
                   <div className={`aspect-[4/5] relative overflow-hidden ${filterStyles[photo.filter]}`}>
+                    <img src={photo.dataUrl} alt={photo.caption || "Together Booth memory"} className="absolute inset-0 h-full w-full object-cover" />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <svg className="h-16 w-16 text-charcoal/10 group-hover:text-charcoal/20 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -189,14 +194,14 @@ export default function MemoriesPage() {
                     </div>
                     <div className="absolute bottom-2 left-2 right-2 flex justify-between text-[10px] font-mono text-warm-white/80">
                       <span>Together Booth</span>
-                      <span>{photo.date}</span>
+                      <span>{formatDate(photo.date)}</span>
                     </div>
                   </div>
                   <CardContent className="p-3">
                     {photo.caption && (
                       <p className="text-sm font-medium text-charcoal line-clamp-1 mb-1">{photo.caption}</p>
                     )}
-                    <p className="text-xs text-muted-foreground">{photo.date}</p>
+                    <p className="text-xs text-muted-foreground">{formatDate(photo.date)}</p>
                   </CardContent>
                 </Card>
               </Link>
@@ -210,6 +215,7 @@ export default function MemoriesPage() {
                   <CardContent className="p-4">
                     <div className="flex items-center gap-4">
                       <div className={`relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 ${filterStyles[photo.filter]}`}>
+                        <img src={photo.dataUrl} alt={photo.caption || "Together Booth memory"} className="absolute inset-0 h-full w-full object-cover" />
                         <div className="absolute inset-0 flex items-center justify-center">
                           <svg className="h-8 w-8 text-charcoal/20" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -239,7 +245,7 @@ export default function MemoriesPage() {
                             )}
                           </button>
                         </div>
-                        <p className="text-sm text-muted-foreground">{photo.date}</p>
+                        <p className="text-sm text-muted-foreground">{formatDate(photo.date)}</p>
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button variant="ghost" size="icon" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDownload(photo.id); }} aria-label="Download">

@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import { AuthState } from "@/types";
+import { apiClient, ApiError } from "@/lib/api-client";
 
 interface AuthContextType extends AuthState {
   signIn: (email: string, password: string) => Promise<void>;
@@ -40,12 +41,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
-        const response = await fetch("/api/auth/session");
-        if (response.ok) {
-          const data = await response.json();
+        const response = await apiClient.getSession() as { user: any; couple: any } | null;
+        if (response) {
           setState({
-            user: data.user || null,
-            couple: data.couple || null,
+            user: response.user || null,
+            couple: response.couple || null,
             loading: false,
             error: null,
           });

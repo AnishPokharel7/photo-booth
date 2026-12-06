@@ -1,0 +1,1733 @@
+openapi: 3.1.0
+info:
+  title: Together Booth API
+  version: 1.0.0
+  description: REST API for Together Booth - A private photobooth for long-distance couples
+  contact:
+    name: Together Booth Team
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Development server
+  - url: https://api.togetherbooth.com/api/v1
+    description: Production server
+tags:
+  - name: Health
+    description: Service health checks
+  - name: Authentication
+    description: User authentication and session management
+  - name: Profile
+    description: User profile management
+  - name: Couples
+    description: Couple spaces and invitations
+  - name: Rooms
+    description: Photobooth room management
+  - name: Invitations
+    description: Room invitation handling
+  - name: Photos
+    description: Photo upload, retrieval, and management
+  - name: Albums
+    description: Album creation and management
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase access token
+  schemas:
+    # Common
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+        message:
+          type: string
+    # Auth
+    SignInRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    SignUpRequest:
+      type: object
+      required: [email, password, displayName]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          properties:
+            user:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                email:
+                  type: string
+                  format: email
+            couple:
+              $ref: '#/components/schemas/Couple'
+              nullable: true
+    SessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          properties:
+            user:
+              type: object
+              nullable: true
+            couple:
+              $ref: '#/components/schemas/Couple'
+              nullable: true
+    # Profile
+    Profile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        avatar_path:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    UpdateProfileRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    UploadAvatarRequest:
+      type: object
+      required: [avatar_data_url]
+      properties:
+        avatar_data_url:
+          type: string
+    # Couples
+    Couple:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        partner_one_id:
+          type: string
+          format: uuid
+        partner_two_id:
+          type: string
+          format: uuid
+          nullable: true
+        anniversary_date:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateCoupleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Couple'
+        message:
+          type: string
+    CreateInviteRequest:
+      type: object
+      required: [coupleId]
+      properties:
+        coupleId:
+          type: string
+          format: uuid
+    InviteResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          properties:
+            invite:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                couple_id:
+                  type: string
+                  format: uuid
+                token_hash:
+                  type: string
+                created_by:
+                  type: string
+                  format: uuid
+                expires_at:
+                  type: string
+                  format: date-time
+                accepted_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                revoked_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                created_at:
+                  type: string
+                  format: date-time
+                inviteUrl:
+                  type: string
+                token:
+                  type: string
+        message:
+          type: string
+    InviteValidationResponse:
+      type: object
+      properties:
+        roomId:
+          type: string
+          format: uuid
+        creatorName:
+          type: string
+        status:
+          type: string
+          enum: [valid, invalid, expired, full, joined]
+        isRegistered:
+          type: boolean
+    # Rooms
+    Room:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        couple_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_by_user_id:
+          type: string
+          format: uuid
+          nullable: true
+        invite_token_hash:
+          type: string
+        status:
+          type: string
+          enum: [waiting, active, completed, closed, expired]
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+    RoomParticipant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        room_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+          nullable: true
+        guest_session_id:
+          type: string
+          format: uuid
+          nullable: true
+        display_name:
+          type: string
+        joined_at:
+          type: string
+          format: date-time
+        left_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_seen_at:
+          type: string
+          format: date-time
+    CreateRoomRequest:
+      type: object
+      required: [mode, displayName]
+      properties:
+        mode:
+          type: string
+          enum: [guest, registered]
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        coupleId:
+          type: string
+          format: uuid
+    CreateRoomResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          properties:
+            room:
+              $ref: '#/components/schemas/Room'
+            inviteLink:
+              type: string
+            inviteToken:
+              type: string
+            mode:
+              type: string
+              enum: [guest, registered]
+            displayName:
+              type: string
+            coupleId:
+              type: string
+              format: uuid
+              nullable: true
+            status:
+              type: string
+            expiresAt:
+              type: string
+              format: date-time
+        message:
+          type: string
+    RoomWithParticipants:
+      type: object
+      properties:
+        room:
+          $ref: '#/components/schemas/Room'
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomParticipant'
+    JoinRoomRequest:
+      type: object
+      required: [displayName, token]
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        token:
+          type: string
+          minLength: 32
+    JoinRoomResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          properties:
+            roomId:
+              type: string
+              format: uuid
+            participant:
+              $ref: '#/components/schemas/RoomParticipant'
+            room:
+              $ref: '#/components/schemas/Room'
+        message:
+          type: string
+    # Photos
+    Photo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        couple_id:
+          type: string
+          format: uuid
+          nullable: true
+        session_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_by_user_id:
+          type: string
+          format: uuid
+          nullable: true
+        storage_path:
+          type: string
+          nullable: true
+        caption:
+          type: string
+          nullable: true
+        layout:
+          type: string
+        filter:
+          type: string
+        captured_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+        url:
+          type: string
+          nullable: true
+    UploadPhotoRequest:
+      type: object
+      required: [coupleId, capturedAt]
+      properties:
+        coupleId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+          nullable: true
+        caption:
+          type: string
+          maxLength: 500
+        layout:
+          type: string
+          enum: [side_by_side]
+        filter:
+          type: string
+          enum: [natural, warm, bw]
+        capturedAt:
+          type: string
+          format: date-time
+    PhotoWithUrl:
+      allOf:
+        - $ref: '#/components/schemas/Photo'
+        - type: object
+          properties:
+            url:
+              type: string
+    # Albums
+    Album:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        couple_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        cover_photo_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_by_user_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateAlbumRequest:
+      type: object
+      required: [coupleId, title]
+      properties:
+        coupleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+    AlbumWithPhotos:
+      allOf:
+        - $ref: '#/components/schemas/Album'
+        - type: object
+          properties:
+            photos:
+              type: array
+              items:
+                $ref: '#/components/schemas/Photo'
+    # Health
+    HealthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          properties:
+            status:
+              type: string
+              enum: [ok]
+            timestamp:
+              type: string
+              format: date-time
+    # Error
+    ErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            error:
+              type: object
+              properties:
+                code:
+                  type: string
+                message:
+                  type: string
+                details:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      field:
+                        type: string
+                      message:
+                        type: string
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/v1/health:
+    get:
+      tags: [Health]
+      summary: API health check
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/v1/auth/sign-in:
+    post:
+      tags: [Authentication]
+      summary: Sign in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '200':
+          description: Sign in successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: Missing credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/auth/sign-up:
+    post:
+      tags: [Authentication]
+      summary: Register new account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+      responses:
+        '200':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/auth/sign-out:
+    post:
+      tags: [Authentication]
+      summary: Sign out
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Signed out successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+
+  /api/v1/auth/session:
+    get:
+      tags: [Authentication]
+      summary: Get current session
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+
+  /api/v1/profile:
+    get:
+      tags: [Profile]
+      summary: Get current user profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Profile'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    patch:
+      tags: [Profile]
+      summary: Update profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Profile'
+                  message:
+                    type: string
+        '404':
+          description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Profile]
+      summary: Upload avatar
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadAvatarRequest'
+      responses:
+        '200':
+          description: Avatar updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Profile'
+                  message:
+                    type: string
+
+  /api/v1/couples:
+    post:
+      tags: [Couples]
+      summary: Create couple space
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum: [create]
+      responses:
+        '200':
+          description: Couple created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateCoupleResponse'
+
+    get:
+      tags: [Couples]
+      summary: Get user's couple
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: coupleId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Couple data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Couple'
+                    nullable: true
+
+  /api/v1/couples/{coupleId}:
+    get:
+      tags: [Couples]
+      summary: Get couple by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: coupleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Couple details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Couple'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    patch:
+      tags: [Couples]
+      summary: Update couple
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: coupleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                anniversary_date:
+                  type: string
+                  format: date
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Couple'
+                  message:
+                    type: string
+
+  /api/v1/couples/invites:
+    post:
+      tags: [Couples]
+      summary: Create partner invitation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInviteRequest'
+      responses:
+        '200':
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteResponse'
+
+  /api/v1/couples/invites/{token}:
+    get:
+      tags: [Couples]
+      summary: Validate couple invitation
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 32
+      responses:
+        '200':
+          description: Invitation valid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/InviteValidationResponse'
+        '404':
+          description: Invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/couples/invites/{token}/accept:
+    post:
+      tags: [Couples]
+      summary: Accept couple invitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  minLength: 32
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    properties:
+                      success:
+                        type: boolean
+                  message:
+                    type: string
+
+  /api/v1/rooms:
+    post:
+      tags: [Rooms]
+      summary: Create photobooth room
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoomRequest'
+      responses:
+        '200':
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateRoomResponse'
+
+  /api/v1/rooms/{roomId}:
+    get:
+      tags: [Rooms]
+      summary: Get room details
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Room details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Room'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/rooms/{roomId}/join:
+    post:
+      tags: [Rooms]
+      summary: Join room
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRoomRequest'
+      responses:
+        '200':
+          description: Joined successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRoomResponse'
+        '404':
+          description: Invalid invitation
+        '409':
+          description: Room full
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '410':
+          description: Expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: Room not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/rooms/{roomId}/leave:
+    post:
+      tags: [Rooms]
+      summary: Leave room
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                guestSessionId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Left successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+
+  /api/v1/rooms/{roomId}/participants:
+    get:
+      tags: [Rooms]
+      summary: List room participants
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Participants list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RoomParticipant'
+
+  /api/v1/invites/{token}:
+    get:
+      tags: [Invitations]
+      summary: Validate invitation
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 32
+      responses:
+        '200':
+          description: Valid invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/InviteValidationResponse'
+        '404':
+          description: Invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '410':
+          description: Expired
+        '409':
+          description: Full
+
+  /api/v1/invites/{token}/join:
+    post:
+      tags: [Invitations]
+      summary: Join as guest
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 32
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                token:
+                  type: string
+      responses:
+        '200':
+          description: Joined
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    properties:
+                      roomId:
+                        type: string
+                        format: uuid
+                  message:
+                    type: string
+
+  /api/v1/photos:
+    post:
+      tags: [Photos]
+      summary: Upload photo
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, coupleId, capturedAt]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                coupleId:
+                  type: string
+                  format: uuid
+                sessionId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                caption:
+                  type: string
+                  maxLength: 500
+                layout:
+                  type: string
+                  enum: [side_by_side]
+                filter:
+                  type: string
+                  enum: [natural, warm, bw]
+                capturedAt:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Photo'
+                  message:
+                    type: string
+
+    get:
+      tags: [Photos]
+      summary: List photos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: coupleId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Photo list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Photo'
+
+  /api/v1/photos/{photoId}:
+    get:
+      tags: [Photos]
+      summary: Get photo
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Photo details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/PhotoWithUrl'
+        '404':
+          description: Not found
+
+    patch:
+      tags: [Photos]
+      summary: Update photo
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                caption:
+                  type: string
+                  maxLength: 500
+                favorite:
+                  type: boolean
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Photo'
+                  message:
+                    type: string
+
+    delete:
+      tags: [Photos]
+      summary: Delete photo
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Deleted
+        '404':
+          description: Not found
+
+  /api/v1/photos/{photoId}/favorite:
+    post:
+      tags: [Photos]
+      summary: Toggle favorite
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [favorite]
+              properties:
+                favorite:
+                  type: boolean
+      responses:
+        '200':
+          description: Toggled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    properties:
+                      favorited:
+                        type: boolean
+                  message:
+                    type: string
+
+  /api/v1/albums:
+    post:
+      tags: [Albums]
+      summary: Create album
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAlbumRequest'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Album'
+                  message:
+                    type: string
+
+    get:
+      tags: [Albums]
+      summary: List albums
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: coupleId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Album list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Album'
+
+  /api/v1/albums/{albumId}:
+    get:
+      tags: [Albums]
+      summary: Get album
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: albumId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Album with photos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/AlbumWithPhotos'
+        '404':
+          description: Not found
+
+    patch:
+      tags: [Albums]
+      summary: Update album
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: albumId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                description:
+                  type: string
+                  maxLength: 500
+                coverPhotoId:
+                  type: string
+                  format: uuid
+                  nullable: true
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Album'
+                  message:
+                    type: string
+
+    delete:
+      tags: [Albums]
+      summary: Delete album
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: albumId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+
+  /api/v1/albums/{albumId}/photos:
+    post:
+      tags: [Albums]
+      summary: Add photo to album
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: albumId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [photoId]
+              properties:
+                photoId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+        '409':
+          description: Already in album
+
+    delete:
+      tags: [Albums]
+      summary: Remove photo from album
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: albumId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: photoId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+
+  /api/v1/albums/{albumId}/photos/{photoId}:
+    delete:
+      tags: [Albums]
+      summary: Remove photo from album
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: albumId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+        '404':
+          description: Not found
+
+  /api/v1/photos/{photoId}/favorite:
+    post:
+      tags: [Photos]
+      summary: Toggle favorite
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [favorite]
+              properties:
+                favorite:
+                  type: boolean
+      responses:
+        '200':
+          description: Toggled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    properties:
+                      favorited:
+                        type: boolean
+                  message:
+                    type: string

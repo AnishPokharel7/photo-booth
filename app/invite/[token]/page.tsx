@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/ui/Toast";
+import { apiClient, ApiError } from "@/lib/api-client";
 
 type InviteStatus = "validating" | "valid" | "invalid" | "expired" | "full" | "joined";
 
@@ -36,21 +37,18 @@ export default function InvitePage() {
   useEffect(() => {
     const validateInvite = async () => {
       try {
-        const response = await fetch(`/api/invites/${token}/validate`);
-        const data = await response.json();
-
-        if (!response.ok) {
-          if (response.status === 404) setStatus("invalid");
-          else if (response.status === 410) setStatus("expired");
-          else if (response.status === 409) setStatus("full");
-          else setStatus("invalid");
-          return;
-        }
-
+        const data = await apiClient.validateInvite(token) as InviteData;
         setInviteData(data);
         setStatus("valid");
-      } catch {
-        setStatus("invalid");
+      } catch (err) {
+        if (err instanceof ApiError) {
+          if (err.status === 404) setStatus("invalid");
+          else if (err.status === 410) setStatus("expired");
+          else if (err.status === 409) setStatus("full");
+          else setStatus("invalid");
+        } else {
+          setStatus("invalid");
+        }
       }
     };
 
@@ -69,18 +67,7 @@ export default function InvitePage() {
     setIsJoining(true);
 
     try {
-      const response = await fetch(`/api/rooms/${inviteData?.roomId}/join`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName: displayName.trim(), token }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to join booth");
-      }
-
+      const data = await apiClient.joinRoom(inviteData?.roomId || "", displayName.trim(), token);
       showToast({ type: "success", title: "Joined!", message: "Welcome to the booth." });
       router.push(`/booth/${inviteData?.roomId}`);
       router.refresh();

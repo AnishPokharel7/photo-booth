@@ -11,6 +11,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/ui/Toast";
+import { apiClient } from "@/lib/api-client";
 
 type BoothMode = "guest" | "registered";
 
@@ -43,27 +44,17 @@ export default function CreateBoothPage() {
 
     setIsCreating(true);
 
-    try {
-      const response = await fetch("/api/rooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode,
-          displayName: displayName.trim(),
-          coupleId: mode === "registered" ? couple?.id : undefined,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to create booth");
-      }
+      try {
+      const data = await apiClient.createRoom({
+        mode,
+        displayName: displayName.trim(),
+        coupleId: mode === "registered" ? couple?.id : undefined,
+      }) as { room: { id: string }; inviteLink: string; inviteToken: string };
 
       setCreatedRoom({
         id: data.room.id,
-        inviteLink: data.room.inviteLink,
-        inviteToken: data.room.inviteToken,
+        inviteLink: data.inviteLink,
+        inviteToken: data.inviteToken,
       });
       showToast({ type: "success", title: "Booth created!", message: "Share the link with your partner." });
     } catch (err) {

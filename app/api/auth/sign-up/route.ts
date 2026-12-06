@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createProfile } from "@/lib/services/auth";
 
 export async function POST(request: NextRequest) {
   try {
@@ -8,29 +10,42 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "All fields are required" }, { status: 400 });
     }
 
-    if (email === "demo@togetherbooth.com") {
-      return NextResponse.json({ error: "Email already in use" }, { status: 409 });
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          display_name: displayName,
+        },
+      },
+    });
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    if (data.user) {
+      await createProfile(data.user.id, displayName);
     }
 
     const response = NextResponse.json({
-      user: {
-        id: "user-" + Date.now(),
-        email,
-        display_name: displayName,
-        avatar_path: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
+      user: data.user,
     });
-    response.cookies.set("tb_session", "demo-session", {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
+
+    // Set session cookie
+    if (data.session) {
+      response.cookies.set("sb_session", data.session.access_token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
+
     return response;
-  } catch {
+  } catch (error) {
     return NextResponse.json({ error: "Sign up failed" }, { status: 500 });
   }
 }

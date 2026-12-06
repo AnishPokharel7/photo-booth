@@ -1,24 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getProfile, getCouple } from "@/lib/services/auth";
 
 export async function GET(request: NextRequest) {
-  const session = request.cookies.get("tb_session");
-  if (!session) return NextResponse.json({ user: null, couple: null });
+  const supabase = await (await import("@/lib/supabase/server")).createSupabaseServerClient();
+  
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user) {
+    return NextResponse.json({ user: null, couple: null });
+  }
 
-  const user = {
-    id: "user-1",
-    email: "demo@togetherbooth.com",
-    display_name: "Alex",
-    avatar_path: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
-  const couple = {
-    id: "couple-1",
-    partner_one_id: "user-1",
-    partner_two_id: "user-2",
-    anniversary_date: "2025-06-15",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
-  return NextResponse.json({ user, couple });
+  const profile = await getProfile(user.id);
+  if (!profile) {
+    return NextResponse.json({ user: null, couple: null });
+  }
+
+  const couple = await getCouple(user.id);
+
+  return NextResponse.json({
+    user: {
+      id: user.id,
+      email: user.email,
+      display_name: profile.display_name,
+      avatar_path: profile.avatar_path,
+      created_at: profile.created_at,
+      updated_at: profile.updated_at,
+    },
+    couple,
+  });
 }

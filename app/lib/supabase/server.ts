@@ -5,7 +5,9 @@ export async function createSupabaseServerClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!url || !anonKey) return null;
+  if (!url || !anonKey) {
+    throw new Error("Missing Supabase environment variables: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are required");
+  }
   const cookieStore = await cookies();
 
   return createServerClient(url, anonKey, {
@@ -20,6 +22,23 @@ export async function createSupabaseServerClient() {
           // Server Components cannot always set cookies.
         }
       },
+    },
+  });
+}
+
+export async function createSupabaseAdminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!url || !serviceRoleKey) {
+    throw new Error("Missing Supabase service role environment variables");
+  }
+
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient(url, serviceRoleKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
     },
   });
 }

@@ -14,7 +14,9 @@ function getConfiguredAppUrl(): string | null {
 }
 
 function getVercelUrl(): string | null {
-  if (process.env.VERCEL_URL) {
+  // Only use VERCEL_URL if we're in a Vercel preview deployment
+  // and no explicit URL is configured
+  if (process.env.VERCEL_URL && process.env.VERCEL_ENV === "preview") {
     try {
       const url = new URL(`https://${process.env.VERCEL_URL}`);
       return url.toString().replace(/\/$/, "");

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createBrowserClient } from "@supabase/ssr";
 import { AuthState } from "@/types";
 
 interface AuthContextType extends AuthState {
@@ -12,6 +13,13 @@ interface AuthContextType extends AuthState {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+function createSupabaseBrowser() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return null;
+  return createBrowserClient(url, anonKey);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({
     user: null,
@@ -21,26 +29,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const refreshSession = async () => {
+    const supabase = createSupabaseBrowser();
+    if (!supabase) {
+      setState((prev) => ({ ...prev, loading: false }));
+      return;
+    }
+
     setState((prev) => ({ ...prev, loading: true }));
     
     try {
-      const response = await fetch("/api/auth/session");
-      if (response.ok) {
-        const data = await response.json();
-        setState({
-          user: data.user || null,
-          couple: data.couple || null,
-          loading: false,
-          error: null,
-        });
-      } else {
-        setState({
-          user: null,
-          couple: null,
-          loading: false,
-          error: null,
-        });
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        const response = await fetch("/api/auth/session");
+        if (response.ok) {
+          const data = await response.json();
+          setState({
+            user: data.user || null,
+            couple: data.couple || null,
+            loading: false,
+            error: null,
+          });
+          return;
+        }
       }
+      setState({
+        user: null,
+        couple: null,
+        loading: false,
+        error: null,
+      });
     } catch {
       setState({
         user: null,
@@ -52,23 +69,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    const supabase = createSupabaseBrowser();
+    if (!supabase) {
+      setState((prev) => ({ ...prev, loading: false }));
+      return;
+    }
+
+    // Initial session fetch
     refreshSession();
+
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        if (session?.user) {
+          refreshSession();
+        }
+      } else if (event === "SIGNED_OUT") {
+        setState({
+          user: null,
+          couple: null,
+          loading: false,
+          error: null,
+        });
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signIn = async (email: string, password: string) => {
     setState((prev) => ({ ...prev, loading: true, error: null }));
     
     try {
-      const response = await fetch("/api/auth/sign-in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      const supabase = createSupabaseBrowser();
+      if (!supabase) throw new Error("Supabase client not available");
+      
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
       });
       
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.error || "Sign in failed");
+      if (error) {
+        throw new Error(error.message);
       }
       
       await refreshSession();
@@ -82,16 +126,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, loading: true, error: null }));
     
     try {
-      const response = await fetch("/api/auth/sign-up", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, displayName }),
+      const supabase = createSupabaseBrowser();
+      if (!supabase) throw new Error("Supabase client not available");
+      
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            display_name: displayName,
+          },
+        },
       });
       
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.error || "Sign up failed");
+      if (error) {
+        throw new Error(error.message);
       }
       
       await refreshSession();
@@ -105,7 +154,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, loading: true }));
     
     try {
-      await fetch("/api/auth/sign-out", { method: "POST" });
+      const supabase = createSupabaseBrowser();
+      if (!supabase) throw new Error("Supabase client not available");
+      
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      
       setState({
         user: null,
         couple: null,

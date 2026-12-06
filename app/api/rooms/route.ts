@@ -1,32 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createRoom } from "@/lib/rooms-store";
-import { createInvitationUrl } from "@/lib/url";
+import { createRoom } from "@/lib/services/rooms";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
     const { mode, displayName, coupleId } = await request.json();
 
     if (mode === "guest" && !displayName) {
       return NextResponse.json({ error: "Display name required for guest booth" }, { status: 400 });
     }
 
-    const { room, token: inviteToken } = createRoom({
+    const result = await createRoom({
       mode,
       displayName,
       coupleId,
+      userId: user?.id,
     });
-    const inviteLink = createInvitationUrl(inviteToken);
 
     return NextResponse.json({
       room: {
-        id: room.id,
-        inviteLink,
-        inviteToken,
+        id: result.room.id,
+        inviteLink: result.token,
+        inviteToken: result.token,
         mode,
         displayName,
         coupleId,
         status: "waiting",
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        expiresAt: result.room.expires_at,
       },
     });
   } catch (error) {

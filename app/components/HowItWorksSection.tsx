@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 export function HowItWorksSection() {
   const steps = [
     {
@@ -27,25 +29,17 @@ export function HowItWorksSection() {
       description: "See both cameras side by side. Find your pose, make a face, or just be yourselves. Both feeds are live and in sync.",
       visual: (
         <div className="relative aspect-square rounded-xl overflow-hidden bg-charcoal" aria-hidden="true">
-          <div className="absolute inset-0 grid grid-cols-2 gap-0">
-            <div className="relative bg-gradient-to-br from-rose-light/30 via-charcoal to-stone-light/20">
-              <div className="absolute inset-0 flex items-center justify-center">
-                <svg className="h-12 w-12 text-warm-white/30" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </div>
-            </div>
-            <div className="relative bg-gradient-to-bl from-stone-light/30 via-charcoal to-rose-light/20">
-              <div className="absolute inset-0 flex items-center justify-center">
-                <svg className="h-12 w-12 text-warm-white/30" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </div>
-            </div>
-          </div>
-          <div className="absolute inset-x-0 bottom-4 flex justify-center" aria-hidden="true">
+          <Image
+            src="/landing/Photobooth pose for couples (1).jpg"
+            alt="Two people side by side in a photobooth frame, capturing a moment together"
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 500px"
+            className="object-cover object-center"
+            placeholder="blur"
+            blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMC0oKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwA/AB//2Q=="
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-charcoal/60 via-transparent to-transparent pointer-events-none" aria-hidden="true" />
+          <div className="absolute inset-x-0 bottom-4 flex justify-center z-10" aria-hidden="true">
             <div className="flex items-center gap-2 px-4 py-2 bg-warm-white/10 backdrop-blur-sm rounded-full border border-warm-white/20">
               <span className="w-2 h-2 rounded-full bg-rose animate-pulse-soft" />
               <span className="text-xs font-mono text-warm-white/90 tracking-widest">LIVE</span>

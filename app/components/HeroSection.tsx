@@ -1,6 +1,6 @@
 "use client";
 
-import { HeroBoothPreview } from "./HeroBoothPreview";
+import Image from "next/image";
 import Link from "next/link";
 
 export function HeroSection() {
@@ -47,7 +47,25 @@ export function HeroSection() {
           </div>
 
           <div className="relative animate-scale-in" style={{ animationDelay: "400ms" }}>
-            <HeroBoothPreview />
+            <div className="relative aspect-[4/5] md:aspect-[3/4] lg:aspect-[4/5] rounded-2xl overflow-hidden bg-stone-light border border-border shadow-2xl">
+              <Image
+                src="/landing/Photobooth pose for couples.jpg"
+                alt="A couple taking a photo together in a photobooth, side by side in the same frame"
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
+                className="object-cover object-center"
+                priority
+                placeholder="blur"
+                blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMC0oKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwA/AB//2Q=="
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-charcoal/60 via-transparent to-transparent pointer-events-none" aria-hidden="true" />
+              <div className="absolute bottom-6 left-6 right-6 flex items-center justify-center gap-3 z-10" aria-hidden="true">
+                <div className="flex items-center gap-1.5 px-4 py-2 bg-warm-white/10 backdrop-blur-sm rounded-full border border-warm-white/20">
+                  <span className="w-2 h-2 rounded-full bg-rose animate-pulse-soft" aria-hidden="true" />
+                  <span className="text-xs font-mono text-warm-white/90 tracking-widest">LIVE PREVIEW</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

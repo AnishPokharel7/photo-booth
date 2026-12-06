@@ -1,36 +1,50 @@
 "use client";
 
+import Image from "next/image";
+
 export function MemoriesSection() {
   const memoryItems = [
     {
       date: "Dec 6, 2026",
       caption: "First booth together 💛",
       filter: "natural",
+      image: "/landing/Photobooth pose for couples.jpg",
+      alt: "A couple taking their first photo together in a photobooth, side by side in the same frame",
     },
     {
       date: "Nov 28, 2026",
       caption: "Matching sweaters, matching smiles",
       filter: "warm",
+      image: "/landing/Photobooth pose for couples (1).jpg",
+      alt: "A couple in matching sweaters smiling together in a photobooth frame",
     },
     {
       date: "Nov 15, 2026",
       caption: "The silly face contest",
       filter: "bw",
+      image: "/landing/Photobooth pose for couples (2).jpg",
+      alt: "A couple making silly faces together in a photobooth, captured in black and white",
     },
     {
       date: "Nov 3, 2026",
       caption: "Coffee date across time zones",
       filter: "natural",
+      image: "/landing/monkey photobooth inspo 🐒.jpg",
+      alt: "A couple enjoying a virtual coffee date, captured in a photobooth moment",
     },
     {
       date: "Oct 22, 2026",
       caption: "Anniversary #3",
       filter: "warm",
+      image: "/landing/monkey photobooth inspo 🐒 (1).jpg",
+      alt: "A couple celebrating their third anniversary with a photobooth photo",
     },
     {
       date: "Oct 8, 2026",
       caption: "Just a random Tuesday",
       filter: "natural",
+      image: "/landing/download.jpg",
+      alt: "A candid moment of a couple on an ordinary Tuesday, captured in a photobooth",
     },
   ];
 
@@ -68,21 +82,16 @@ export function MemoriesSection() {
               style={{ animationDelay: `${150 + index * 80}ms` }}
             >
               <div className="aspect-[4/5] rounded-xl overflow-hidden bg-card border border-border shadow-lg hover:shadow-xl transition-all duration-500">
+                <Image
+                  src={memory.image}
+                  alt={memory.alt}
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  placeholder="blur"
+                  blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMC0oKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwA/AB//2Q=="
+                />
                 <div className={`absolute inset-0 ${filterStyles[memory.filter as keyof typeof filterStyles]}`} aria-hidden="true" />
-                <div className="relative z-10 absolute inset-0 grid grid-cols-2 gap-0">
-                  <div className="relative flex items-center justify-center p-4">
-                    <svg className="h-16 w-16 md:h-20 md:w-20 text-charcoal/10 group-hover:text-charcoal/20 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                  </div>
-                  <div className="relative flex items-center justify-center p-4">
-                    <svg className="h-16 w-16 md:h-20 md:w-20 text-charcoal/10 group-hover:text-charcoal/20 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                  </div>
-                </div>
                 <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-charcoal/90 via-charcoal/10 to-transparent pointer-events-none" aria-hidden="true" />
                 <div className="absolute bottom-4 left-4 right-4 flex justify-between z-10" aria-hidden="true">
                   <span className="text-[10px] font-mono text-warm-white/80 tracking-widest uppercase">

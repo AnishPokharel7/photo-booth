@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 
 export function ProductPreviewSection() {
   const [countdown, setCountdown] = useState(3);
@@ -164,21 +165,16 @@ export function ProductPreviewSection() {
             {showPreview && (
               <div className="absolute inset-0 z-30 flex items-center justify-center bg-charcoal/95 backdrop-blur-sm" role="dialog" aria-label="Photo preview" aria-modal="true">
                 <div className="relative w-full max-w-3xl mx-4 md:mx-0">
-                  <div className="aspect-[4/3] rounded-lg overflow-hidden bg-card border border-border shadow-2xl">
-                    <div className="absolute inset-0 grid grid-cols-2 gap-0">
-                      <div className="relative bg-gradient-to-br from-rose-light/30 via-warm-white to-stone-light/20 flex items-center justify-center">
-                        <svg className="h-20 w-20 text-accent/30" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                      </div>
-                      <div className="relative bg-gradient-to-bl from-stone-light/30 via-warm-white to-rose-light/20 flex items-center justify-center">
-                        <svg className="h-20 w-20 text-accent/30" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                      </div>
-                    </div>
+                  <div className="aspect-[4/5] rounded-lg overflow-hidden bg-card border border-border shadow-2xl">
+                    <Image
+                      src="/landing/Photobooth pose for couples (2).jpg"
+                      alt="Captured photo preview showing two people side by side in a photobooth frame"
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 800px"
+                      className="object-cover object-center"
+                      placeholder="blur"
+                      blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMC0oKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwA/AB//2Q=="
+                    />
                     <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-charcoal/80 to-transparent" aria-hidden="true" />
                     <div className="absolute bottom-4 left-4 right-4 flex justify-between text-[10px] font-mono text-warm-white/70 z-10" aria-hidden="true">
                       <span>Together Booth</span>

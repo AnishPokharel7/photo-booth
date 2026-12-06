@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createRoom } from "@/lib/rooms-store";
+import { createInvitationUrl } from "@/lib/url";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +15,7 @@ export async function POST(request: NextRequest) {
       displayName,
       coupleId,
     });
-    const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/invite/${inviteToken}`;
+    const inviteLink = createInvitationUrl(inviteToken);
 
     return NextResponse.json({
       room: {
@@ -28,7 +29,10 @@ export async function POST(request: NextRequest) {
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       },
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("Application base URL is not configured")) {
+      return NextResponse.json({ error: "Server configuration error: Application URL not set" }, { status: 500 });
+    }
     return NextResponse.json({ error: "Failed to create room" }, { status: 500 });
   }
 }

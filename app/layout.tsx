@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
+import { Providers } from "./components/Providers";
 
 const displayFont = Playfair_Display({
   variable: "--font-display",
@@ -60,7 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <a href="#main-content" className="skip-link">Skip to main content</a>
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

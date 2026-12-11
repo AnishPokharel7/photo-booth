@@ -46,7 +46,7 @@
 | `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | ✅ Set |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://bwgjszokpchuahzaeaom.supabase.co` | ✅ Set |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `sb_publishable_zvssu3SqyaycFSTfRpcavg_ZpT0hyXn` | ✅ Set |
-| `SUPABASE_SERVICE_ROLE_KEY` | `[REDACTED]` | ✅ Set (server-only) |
+| `SUPABASE_SERVICE_ROLE_KEY` | `[REDACTED]` | Rotate this exposed credential in the Supabase Dashboard |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:4000` | ✅ Set |
 
 ### Backend (server/.env) ✅ Configured
@@ -58,7 +58,7 @@
 | `APP_BASE_URL` | `http://localhost:3000` | ✅ Set |
 | `SUPABASE_URL` | `https://bwgjszokpchuahzaeaom.supabase.co` | ✅ Set |
 | `SUPABASE_ANON_KEY` | `sb_publishable_zvssu3SqyaycFSTfRpcavg_ZpT0hyXn` | ✅ Set |
-| `SUPABASE_SERVICE_ROLE_KEY` | `[REDACTED]` | ✅ Set |
+| `SUPABASE_SERVICE_ROLE_KEY` | `[REDACTED]` | Rotate this exposed credential in the Supabase Dashboard |
 
 ### Production (.env.production.example) ⚠️ Template Only
 - Production values need to be configured in Vercel Dashboard
@@ -280,7 +280,7 @@ Default: Private buckets - only service role can access.
 |----------|----------|-------|
 | `SUPABASE_URL` | Yes | Same Supabase project |
 | `SUPABASE_ANON_KEY` | Yes | Same Supabase project |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-only secret |
+| `SUPABASE_SERVICE_ROLE_KEY` | `[REDACTED]` | Rotate this exposed credential in the Supabase Dashboard |
 | `FRONTEND_URL` | Yes | Production frontend domain |
 | `APP_BASE_URL` | Yes | Production frontend domain |
 | `PORT` | No | Vercel sets automatically |

@@ -157,7 +157,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       
       if (error) {
-        throw new Error(error.message);
+        // Log full error for debugging
+        console.error("Supabase signUp error:", JSON.stringify(error, null, 2));
+        throw new Error(error.message || "Unknown signup error");
       }
       
       // Check if email confirmation is needed (no session created yet)

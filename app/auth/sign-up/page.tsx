@@ -57,8 +57,9 @@ export default function SignUpPage() {
         router.refresh();
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Please try again or use a different email.";
+      const errorMessage = err instanceof Error ? err.message : (typeof err === "object" && err !== null && "message" in err ? String((err as any).message) : "Please try again or use a different email.");
       showToast({ type: "error", title: "Sign up failed", message: errorMessage });
+      console.error("Signup error:", err);
     } finally {
       setIsLoading(false);
     }

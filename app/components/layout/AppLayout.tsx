@@ -41,7 +41,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <Header />
         <div className="flex-1 flex pt-16 md:pt-20">
           <aside
-            className="fixed inset-y-0 left-0 z-40 w-64 bg-background border-r border-border transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 -translate-x-full"
+            className="fixed inset-y-0 left-0 z-40 w-64 max-w-[calc(100vw_-_2rem)] bg-background border-r border-border transform transition-transform duration-300 ease-in-out lg:relative lg:max-w-none lg:translate-x-0 -translate-x-full"
             aria-label="Main navigation"
           >
             <nav className="flex flex-col h-full p-4 md:p-6 space-y-2">
@@ -74,7 +74,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       
       <div className="flex-1 flex pt-16 md:pt-20">
         <aside
-          className={`fixed inset-y-0 left-0 z-40 w-64 bg-background border-r border-border transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-40 w-64 max-w-[calc(100vw_-_2rem)] bg-background border-r border-border transform transition-transform duration-300 ease-in-out lg:relative lg:max-w-none lg:translate-x-0 ${
             isSidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
           aria-label="Main navigation"
@@ -101,7 +101,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   onClick={() => setIsSidebarOpen(false)}
                 >
                   <Icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-                  <span className="hidden sm:inline">{item.label}</span>
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
@@ -117,7 +117,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <LogOut className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">Sign out</span>
+                <span>Sign out</span>
               </button>
             </div>
           </nav>

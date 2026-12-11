@@ -95,7 +95,7 @@ export function HowItWorksSection() {
           {steps.map((step, index) => (
             <article
               key={step.number}
-              className={`grid lg:grid-cols-2 gap-8 lg:gap-12 items-center animate-slide-up ${
+              className={`grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center animate-slide-up ${
                 index % 2 === 1 ? "lg:grid-flow-dense" : ""
               }`}
               style={{ animationDelay: `${150 + index * 150}ms` }}

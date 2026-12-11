@@ -148,7 +148,7 @@ class ApiClient {
   }
 
   async joinInvite(token: string, displayName: string) {
-    return this.post(`/invites/${token}/join`, { displayName, token });
+    return this.post(`/invites/${token}/join`, { displayName });
   }
 
   // Photos

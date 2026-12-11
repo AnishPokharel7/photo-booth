@@ -17,7 +17,7 @@ export async function validateInviteHandler(req: Request, res: Response): Promis
 
 export async function joinInviteHandler(req: Request, res: Response): Promise<void> {
   try {
-    const result = await joinInvite(req.params.token, req.body.displayName, req.body.token);
+    const result = await joinInvite(req.params.token, req.body.displayName);
     res.json({ success: true, data: result, message: "Joined successfully" });
   } catch (error) {
     console.error("Join invite error:", error);

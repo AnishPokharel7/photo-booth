@@ -102,7 +102,7 @@ export default function DashboardPage() {
                 <CardTitle>Your shared space</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-lg">
                     <div className="p-3 rounded-lg bg-charcoal text-warm-white">
                       <User className="h-5 w-5" aria-hidden="true" />
@@ -149,7 +149,7 @@ export default function DashboardPage() {
               </CardContent>
             </Card>
 
-            <div className="grid sm:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <Card variant="outlined" padding="lg">
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -189,7 +189,7 @@ export default function DashboardPage() {
                 </CardHeader>
                 <CardContent>
                   {recentPhotos.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 min-[22rem]:grid-cols-2 gap-4">
                       {recentPhotos.map((photo) => (
                         <Link key={photo.id} href={`/memories/${photo.id}`} className="group">
                           <div className={`aspect-[4/5] rounded-lg overflow-hidden ${filterStyles[photo.filter as keyof typeof filterStyles]} relative`}>

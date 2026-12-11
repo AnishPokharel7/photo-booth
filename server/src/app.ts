@@ -15,6 +15,7 @@ import invitesRoutes from "./routes/invites.routes";
 import photosRoutes from "./routes/photos.routes";
 import albumsRoutes from "./routes/albums.routes";
 import couplesRoutes from "./routes/couples.routes";
+import authRoutes from "./routes/auth.routes";
 
 const app = express();
 
@@ -59,6 +60,9 @@ apiRouter.get("/health", (_req, res) => {
     data: { status: "ok", timestamp: new Date().toISOString() },
   });
 });
+
+// Auth routes (protected)
+apiRouter.use("/auth", authRoutes);
 
 // Protected routes - require authentication
 apiRouter.use(authenticate);

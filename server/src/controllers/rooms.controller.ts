@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from "../middleware/authenticate";
 import { createRoom, getRoom, joinRoom, leaveRoom, getRoomWithParticipants, findRoomByToken, getRoomParticipants } from "../services/rooms.service";
 import { getSupabaseAdmin } from "../config/supabase";
 import { randomBytes, createHash } from "crypto";
+import { env } from "../config/env";
 
 export async function createRoomHandler(req: AuthenticatedRequest, res: Response): Promise<void> {
   try {
@@ -12,7 +13,16 @@ export async function createRoomHandler(req: AuthenticatedRequest, res: Response
       coupleId: req.body.coupleId,
       userId: req.user?.id,
     });
-    res.json({ success: true, data: result, message: "Room created successfully" });
+    const inviteLink = `${env.appBaseUrl}/invite/${result.token}`;
+    res.json({
+      success: true,
+      data: {
+        room: result.room,
+        inviteLink,
+        inviteToken: result.token,
+      },
+      message: "Room created successfully",
+    });
   } catch (error) {
     console.error("Create room error:", error);
     if (error instanceof Error && error.message.includes("Application base URL is not configured")) {

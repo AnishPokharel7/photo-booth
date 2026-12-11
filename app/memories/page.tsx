@@ -160,7 +160,7 @@ export default function MemoriesPage() {
         </div>
 
         {viewMode === "grid" ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 min-[22rem]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {filteredPhotos.map((photo) => (
               <Link key={photo.id} href={`/memories/${photo.id}`} className="group">
                 <Card variant="outlined" padding="none" className="overflow-hidden h-full">

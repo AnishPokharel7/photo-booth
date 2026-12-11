@@ -216,7 +216,7 @@ export default function CreateBoothPage() {
           <form onSubmit={handleCreate} className="space-y-6" noValidate>
             <div className="space-y-3">
               <label className="font-medium text-charcoal">Choose your experience</label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setMode("guest")}

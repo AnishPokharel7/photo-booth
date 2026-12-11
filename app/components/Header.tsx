@@ -110,7 +110,7 @@ export function Header() {
           <nav className="flex items-center justify-between h-16 md:h-20" aria-label="Main navigation">
             <Link
               href="/"
-              className="font-display font-medium text-xl md:text-2xl text-foreground hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-md px-2 py-1 -ml-2 -mt-1 -mb-1"
+              className="font-display font-medium text-[clamp(1rem,4vw,1.25rem)] md:text-2xl text-foreground hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-md px-2 py-1 -ml-2 -mt-1 -mb-1"
               aria-label="Together Booth home"
             >
               Together Booth
@@ -166,7 +166,7 @@ export function Header() {
         >
           <Link
             href="/"
-            className="font-display font-medium text-xl md:text-2xl text-foreground hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-md px-2 py-1 -ml-2 -mt-1 -mb-1"
+            className="font-display font-medium text-[clamp(1rem,4vw,1.25rem)] md:text-2xl text-foreground hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-md px-2 py-1 -ml-2 -mt-1 -mb-1"
             aria-label="Together Booth home"
           >
             Together Booth

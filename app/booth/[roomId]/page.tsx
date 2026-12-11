@@ -386,14 +386,14 @@ export default function BoothRoomPage() {
 
   return (
     <div className="min-h-screen bg-charcoal text-warm-white">
-      <header className="fixed top-0 left-0 right-0 z-40 bg-charcoal/95 backdrop-blur-sm border-b border-border py-3">
-        <div className="container-page flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <LinkIcon className="h-6 w-6 text-accent" aria-hidden="true" />
-            <span className="font-display font-medium text-xl">Together Booth</span>
+      <header className="sticky top-0 z-40 bg-charcoal/95 backdrop-blur-sm border-b border-border py-3">
+        <div className="container-page flex flex-wrap items-center justify-between gap-2 max-[20rem]:flex-col max-[20rem]:items-start">
+          <div className="flex min-w-0 items-center gap-2">
+            <LinkIcon className="h-5 w-5 shrink-0 text-accent sm:h-6 sm:w-6" aria-hidden="true" />
+            <span className="font-display font-medium text-[clamp(1rem,4vw,1.25rem)]">Together Booth</span>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-charcoal border border-border">
+          <div className="flex max-w-full flex-wrap items-center justify-end gap-1 max-[20rem]:w-full max-[20rem]:justify-between">
+            <div className="flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-mono bg-charcoal border border-border sm:gap-2 sm:px-3">
               <span className={`w-2 h-2 rounded-full ${connectionStatus === "connected" ? "bg-green-500" : connectionStatus === "connecting" ? "bg-amber-500 animate-pulse" : "bg-rose-500"}`} aria-hidden="true" />
               <span className="capitalize">{connectionStatus}</span>
             </div>
@@ -410,7 +410,7 @@ export default function BoothRoomPage() {
         </div>
       </header>
 
-      <main className="pt-20 pb-24">
+      <main className="pt-6 pb-24">
         <div className="container-page">
           {state === "preview" && previewImage && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/95" role="dialog" aria-modal="true" aria-label="Photo preview">
@@ -534,7 +534,7 @@ export default function BoothRoomPage() {
               <Button
                 variant="primary"
                 size="lg"
-                className="w-full sm:w-auto min-w-[200px] gap-3"
+                className="w-full min-w-0 gap-3 sm:w-auto sm:min-w-[200px]"
                 onClick={handleStartCapture}
                 disabled={!localParticipant.hasCamera || !remoteParticipant?.hasCamera}
               >

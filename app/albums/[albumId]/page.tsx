@@ -130,7 +130,7 @@ export default function AlbumDetailPage() {
         </div>
 
         {photos.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[22rem]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {photos.map((photo) => (
               <Link key={photo.id} href={`/memories/${photo.id}`} className="group">
                 <Card variant="outlined" padding="none" className="overflow-hidden h-full">

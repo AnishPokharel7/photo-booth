@@ -24,7 +24,7 @@ export function IntroductionSection() {
           </div>
         </div>
 
-        <div className="mt-16 md:mt-24 grid md:grid-cols-3 gap-8">
+        <div className="mt-16 md:mt-24 grid grid-cols-1 md:grid-cols-3 gap-8">
           {[
             {
               icon: (

@@ -67,9 +67,15 @@ export default function InvitePage() {
     setIsJoining(true);
 
     try {
-      const data = await apiClient.joinRoom(inviteData?.roomId || "", displayName.trim(), token);
+      const roomId = inviteData?.roomId || "";
+      let data;
+      if (user) {
+        data = await apiClient.joinRoom(roomId, displayName.trim(), token);
+      } else {
+        data = await apiClient.joinInvite(token, displayName.trim());
+      }
       showToast({ type: "success", title: "Joined!", message: "Welcome to the booth." });
-      router.push(`/booth/${inviteData?.roomId}`);
+      router.push(`/booth/${roomId}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to join. Please try again.");

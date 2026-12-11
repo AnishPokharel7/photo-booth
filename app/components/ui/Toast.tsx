@@ -58,7 +58,7 @@ function ToastContainer({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3" aria-live="polite" aria-label="Notifications">
+    <div className="fixed bottom-6 right-6 z-50 flex w-fit max-w-[calc(100vw_-_3rem)] flex-col gap-3" aria-live="polite" aria-label="Notifications">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} />
       ))}
@@ -99,7 +99,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
 
   return (
     <div
-      className={`flex items-start gap-3 p-4 rounded-xl border shadow-lg min-w-[300px] max-w-md animate-slide-up ${typeStyles[toast.type]}`}
+      className={`flex min-w-0 max-w-full items-start gap-3 rounded-xl border p-4 shadow-lg animate-slide-up ${typeStyles[toast.type]}`}
       role="alert"
     >
       <div className="flex-shrink-0 mt-0.5">{iconMap[toast.type]}</div>

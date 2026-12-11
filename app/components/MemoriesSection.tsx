@@ -74,14 +74,14 @@ export function MemoriesSection() {
           </p>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 max-w-5xl mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 max-w-5xl mx-auto">
           {memoryItems.map((memory, index) => (
             <article
               key={index}
               className="group relative animate-slide-up"
               style={{ animationDelay: `${150 + index * 80}ms` }}
             >
-              <div className="aspect-[4/5] rounded-xl overflow-hidden bg-card border border-border shadow-lg hover:shadow-xl transition-all duration-500">
+              <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-card border border-border shadow-lg hover:shadow-xl transition-all duration-500">
                 <Image
                   src={memory.image}
                   alt={memory.alt}

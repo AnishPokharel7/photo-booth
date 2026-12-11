@@ -10,7 +10,7 @@ export declare function validateInvite(token: string): Promise<{
     status: string;
     isRegistered: boolean;
 } | null>;
-export declare function joinInvite(token: string, displayName: string, roomId: string): Promise<{
+export declare function joinInvite(token: string, displayName: string): Promise<{
     success: boolean;
     roomId: string;
 }>;

@@ -19,7 +19,7 @@ async function validateInviteHandler(req, res) {
 }
 async function joinInviteHandler(req, res) {
     try {
-        const result = await (0, invites_service_1.joinInvite)(req.params.token, req.body.displayName, req.body.token);
+        const result = await (0, invites_service_1.joinInvite)(req.params.token, req.body.displayName);
         res.json({ success: true, data: result, message: "Joined successfully" });
     }
     catch (error) {

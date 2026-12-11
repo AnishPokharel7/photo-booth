@@ -4,6 +4,12 @@
 
 Together Booth uses Supabase PostgreSQL with Row Level Security (RLS) for all data access control.
 
+## Current Status (2026-12-11 Audit)
+
+**⚠️ MIGRATIONS NOT APPLIED** - Database tables do not exist yet. The migrations in `supabase/migrations/` must be applied before the application will function.
+
+See `docs/SUPABASE_AUDIT.md` and `docs/SUPABASE_SETUP.md` for setup instructions.
+
 ## Tables
 
 ### profiles
@@ -270,6 +276,30 @@ profiles (1) ──────< couples >────── (1) profiles
 | album_photos | partner | partner | - | partner |
 | photo_favorites | own | own | - | own |
 | captures | participant | participant | participant | - |
+
+## Known Policy Issues (from Security Audit)
+
+### 1. Room Participants Select Policy - BROKEN
+**File:** `supabase/migrations/20261206000000_initial_mvp.sql` (line ~354-372)
+**Issue:** Undefined alias `rp` in subquery
+```sql
+-- BROKEN:
+or rp.user_id = auth.uid()  -- 'rp' not defined in this scope
+```
+**Fix:** Replace with `room_participants.user_id = auth.uid()`
+
+### 2. Sessions Table - NO POLICIES
+**Issue:** `sessions` table has RLS enabled but no policies defined
+**Fix:** Add policies restricting to room participants
+
+### 3. Couple Invites Insert - TOO RESTRICTIVE
+**Issue:** Only `partner_one_id` can create invites
+**Fix:** Allow either partner: `auth.uid() = c.partner_one_id OR auth.uid() = c.partner_two_id`
+
+### 4. File Upload Validation - MISSING
+**Location:** `server/src/services/photos.service.ts`, `profile.service.ts`
+**Issue:** No file type, size, or dimension validation
+**Required:** Add validation before upload
 
 ## Triggers
 

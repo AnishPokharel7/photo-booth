@@ -6,6 +6,7 @@ exports.joinRoomHandler = joinRoomHandler;
 exports.leaveRoomHandler = leaveRoomHandler;
 exports.getRoomParticipantsHandler = getRoomParticipantsHandler;
 const rooms_service_1 = require("../services/rooms.service");
+const env_1 = require("../config/env");
 async function createRoomHandler(req, res) {
     try {
         const result = await (0, rooms_service_1.createRoom)({
@@ -14,7 +15,16 @@ async function createRoomHandler(req, res) {
             coupleId: req.body.coupleId,
             userId: req.user?.id,
         });
-        res.json({ success: true, data: result, message: "Room created successfully" });
+        const inviteLink = `${env_1.env.appBaseUrl}/invite/${result.token}`;
+        res.json({
+            success: true,
+            data: {
+                room: result.room,
+                inviteLink,
+                inviteToken: result.token,
+            },
+            message: "Room created successfully",
+        });
     }
     catch (error) {
         console.error("Create room error:", error);

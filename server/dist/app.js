@@ -17,6 +17,7 @@ const invites_routes_1 = __importDefault(require("./routes/invites.routes"));
 const photos_routes_1 = __importDefault(require("./routes/photos.routes"));
 const albums_routes_1 = __importDefault(require("./routes/albums.routes"));
 const couples_routes_1 = __importDefault(require("./routes/couples.routes"));
+const auth_routes_1 = __importDefault(require("./routes/auth.routes"));
 const app = (0, express_1.default)();
 // Security middleware
 app.use((0, helmet_1.default)({
@@ -53,6 +54,8 @@ apiRouter.get("/health", (_req, res) => {
         data: { status: "ok", timestamp: new Date().toISOString() },
     });
 });
+// Auth routes (protected)
+apiRouter.use("/auth", auth_routes_1.default);
 // Protected routes - require authentication
 apiRouter.use(authenticate_1.authenticate);
 // Profile routes

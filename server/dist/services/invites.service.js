@@ -40,7 +40,7 @@ async function validateInvite(token) {
         isRegistered: !!room.couple_id,
     };
 }
-async function joinInvite(token, displayName, roomId) {
+async function joinInvite(token, displayName) {
     if (!displayName.trim()) {
         throw new Error("Display name required");
     }
@@ -49,11 +49,9 @@ async function joinInvite(token, displayName, roomId) {
     const { data: room, error: roomError } = await admin
         .from("rooms")
         .select("*")
-        .eq("id", roomId)
+        .eq("invite_token_hash", tokenHash)
         .single();
     if (roomError || !room)
-        throw new Error("Invalid invitation");
-    if (room.invite_token_hash !== tokenHash)
         throw new Error("Invalid invitation");
     if (room.status === "expired" || new Date(room.expires_at).getTime() <= Date.now()) {
         await admin.from("rooms").update({ status: "expired" }).eq("id", room.id);
@@ -74,7 +72,6 @@ async function joinInvite(token, displayName, roomId) {
     }
     const now = Date.now();
     const participant = {
-        id: crypto.randomUUID(),
         room_id: room.id,
         user_id: null,
         guest_session_id: crypto.randomUUID(),

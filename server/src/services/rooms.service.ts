@@ -30,7 +30,7 @@ export interface CreateRoomInput {
   userId?: string;
 }
 
-export async function createRoom(input: CreateRoomInput): Promise<{ room: Room; token: string }> {
+export async function createRoom(input: CreateRoomInput): Promise<{ room: Room; token: string; participant: RoomParticipant }> {
   const admin = getSupabaseAdmin() as any;
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -54,18 +54,21 @@ export async function createRoom(input: CreateRoomInput): Promise<{ room: Room; 
 
   if (roomError) throw roomError;
 
+  const guestSessionId = input.mode === "guest" ? randomBytes(16).toString("base64url") : null;
   const participant = {
     room_id: roomData.id,
     user_id: input.userId || null,
-    guest_session_id: input.mode === "guest" ? randomBytes(16).toString("base64url") : null,
+    guest_session_id: guestSessionId,
     display_name: input.displayName,
     joined_at: new Date(now).toISOString(),
     last_seen_at: new Date(now).toISOString(),
   };
 
-  const { error: participantError } = await admin
+  const { data: participantData, error: participantError } = await admin
     .from("room_participants")
-    .insert(participant);
+    .insert(participant)
+    .select()
+    .single();
 
   if (participantError) {
     await admin.from("rooms").delete().eq("id", roomData.id);
@@ -75,6 +78,7 @@ export async function createRoom(input: CreateRoomInput): Promise<{ room: Room; 
   return {
     room: { id: roomData.id, ...room, closed_at: null },
     token,
+    participant: participantData as RoomParticipant,
   };
 }
 

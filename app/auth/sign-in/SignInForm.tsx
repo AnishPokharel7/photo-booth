@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, Lock } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, AlertCircle } from "lucide-react";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -25,6 +25,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -38,6 +39,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setServerError(null);
     if (!validateForm()) return;
 
     setIsLoading(true);
@@ -46,8 +48,10 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
       showToast({ type: "success", title: "Welcome back!", message: "You have been signed in." });
       router.push(redirectTo);
       router.refresh();
-    } catch {
-      showToast({ type: "error", title: "Sign in failed", message: "Please check your credentials and try again." });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Sign in failed";
+      setServerError(errorMessage);
+      showToast({ type: "error", title: "Sign in failed", message: errorMessage });
     } finally {
       setIsLoading(false);
     }
@@ -66,6 +70,13 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
 
         <Card variant="outlined" padding="lg">
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            {serverError && (
+              <div className="p-3 rounded-lg bg-rose-light text-rose text-sm flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                {serverError}
+              </div>
+            )}
+
             <Input
               label="Email"
               type="email"

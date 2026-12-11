@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
 import { authenticate } from "../middleware/authenticate";
+import { optionalAuth } from "../middleware/authenticate";
 import { validate } from "../middleware/validate";
-import { createRoomHandler, getRoomHandler, joinRoomHandler, leaveRoomHandler, getRoomParticipantsHandler } from "../controllers/rooms.controller";
+import { createRoomHandler, getRoomHandler, joinRoomHandler, leaveRoomHandler, getRoomParticipantsHandler, getRoomAsGuestHandler } from "../controllers/rooms.controller";
 
 const router = Router();
 
@@ -45,7 +46,19 @@ const getParticipantsSchema = z.object({
   }),
 });
 
-// All routes require authentication
+const getRoomAsGuestSchema = z.object({
+  params: z.object({
+    roomId: z.string().uuid(),
+  }),
+  query: z.object({
+    guestSessionId: z.string().min(1, "Guest session ID required"),
+  }),
+});
+
+// Public routes (no auth required)
+router.get("/:roomId/guest", validate(getRoomAsGuestSchema), getRoomAsGuestHandler);
+
+// All other routes require authentication
 router.use(authenticate);
 
 router.post("/", validate(createRoomSchema), createRoomHandler);

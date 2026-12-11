@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 import { saveLocalMemory } from "@/lib/local-memory";
+import { getGuestSessionForRoom, clearGuestSession } from "@/lib/guest-session";
+import { apiClient, ApiError } from "@/lib/api-client";
 
-type BoothState = "waiting" | "connecting" | "ready" | "countdown" | "capturing" | "preview" | "saving" | "error";
+type BoothState = "waiting" | "connecting" | "ready" | "countdown" | "capturing" | "preview" | "saving" | "error" | "unauthorized";
 type ConnectionStatus = "connecting" | "connected" | "disconnected" | "failed";
 
 interface Participant {
@@ -17,6 +19,34 @@ interface Participant {
   isLocal: boolean;
   hasCamera: boolean;
   hasPermission: boolean;
+}
+
+interface RoomData {
+  room: {
+    id: string;
+    status: string;
+    expires_at: string;
+  };
+  participants: Array<{
+    id: string;
+    room_id: string;
+    user_id: string | null;
+    guest_session_id: string | null;
+    display_name: string;
+    joined_at: string;
+    left_at: string | null;
+    last_seen_at: string;
+  }>;
+  currentParticipant?: {
+    id: string;
+    room_id: string;
+    user_id: string | null;
+    guest_session_id: string | null;
+    display_name: string;
+    joined_at: string;
+    left_at: string | null;
+    last_seen_at: string;
+  };
 }
 
 const COUNTDOWN_DURATION = 3;
@@ -46,6 +76,7 @@ export default function BoothRoomPage() {
   const [permissionRequested, setPermissionRequested] = useState(false);
   const [localVideoSrc, setLocalVideoSrc] = useState<MediaStream | null>(null);
   const [remoteVideoSrc, setRemoteVideoSrc] = useState<MediaStream | null>(null);
+  const [guestSessionValidated, setGuestSessionValidated] = useState(false);
 
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
@@ -55,6 +86,7 @@ export default function BoothRoomPage() {
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const localPeerIdRef = useRef<string>(crypto.randomUUID());
+  const guestSessionRef = useRef<{ guestSessionId: string; displayName: string } | null>(null);
 
   const cleanup = useCallback(() => {
     if (countdownRef.current) {
@@ -76,6 +108,64 @@ export default function BoothRoomPage() {
     channelRef.current?.close();
     channelRef.current = null;
   }, []);
+
+  const validateGuestSession = async () => {
+    const guestSession = getGuestSessionForRoom(roomId);
+    if (!guestSession) {
+      setState("unauthorized");
+      setError("No guest session found. Please join using an invitation link.");
+      return false;
+    }
+
+    try {
+      const data = await apiClient.getRoomAsGuest(roomId, guestSession.guestSessionId) as RoomData;
+      guestSessionRef.current = {
+        guestSessionId: guestSession.guestSessionId,
+        displayName: guestSession.displayName,
+      };
+      setLocalParticipant((prev) => ({ ...prev, name: guestSession.displayName, id: guestSession.guestSessionId }));
+      
+      // Find remote participant
+      const remote = data.participants.find(p => p.guest_session_id !== guestSession.guestSessionId && p.user_id === null) ||
+                     data.participants.find(p => p.user_id !== null);
+      if (remote) {
+        setRemoteParticipant({
+          id: remote.id,
+          name: remote.display_name,
+          isLocal: false,
+          hasCamera: false,
+          hasPermission: false,
+        });
+      }
+      
+      setGuestSessionValidated(true);
+      return true;
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 403 || err.status === 410)) {
+        clearGuestSession();
+        setState("unauthorized");
+        setError(err.message);
+      } else {
+        setState("error");
+        setError("Failed to validate guest session. Please try joining again.");
+      }
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    const validate = async () => {
+      const result = await validateGuestSession();
+      if (mounted && result) {
+        // Validation successful, state updated inside validateGuestSession
+      }
+    };
+    validate();
+    return () => {
+      mounted = false;
+    };
+  }, [roomId]);
 
   const requestCameraPermission = async () => {
     if (permissionRequested) return;
@@ -244,7 +334,7 @@ export default function BoothRoomPage() {
   }, [cleanup]);
 
   useEffect(() => {
-    if (!("BroadcastChannel" in window)) return;
+    if (!("BroadcastChannel" in window) || !guestSessionValidated) return;
 
     const channel = new BroadcastChannel(`together-booth:${roomId}`);
     channelRef.current = channel;
@@ -338,7 +428,7 @@ export default function BoothRoomPage() {
 
     channel.postMessage({ type: "hello", peerId: localPeerIdRef.current });
     return () => channel.close();
-  }, [roomId]);
+  }, [roomId, guestSessionValidated]);
 
   const mountedRef = useRef(true);
 
@@ -379,10 +469,41 @@ export default function BoothRoomPage() {
         return "Saving to memories...";
       case "error":
         return error || "Something went wrong";
+      case "unauthorized":
+        return error || "Session expired or invalid";
       default:
         return "";
     }
   };
+
+  if (!guestSessionValidated && state !== "unauthorized" && state !== "error") {
+    return (
+      <div className="min-h-screen bg-charcoal text-warm-white">
+        <div className="flex items-center justify-center h-screen">
+          <div className="animate-spin rounded-full h-12 w-12 border-3 border-accent border-t-transparent" aria-label="Validating session" />
+        </div>
+      </div>
+    );
+  }
+
+  if (state === "unauthorized") {
+    return (
+      <div className="min-h-screen bg-charcoal text-warm-white">
+        <div className="container-page flex items-center justify-center h-screen px-4">
+          <Card variant="outlined" padding="lg" className="max-w-md w-full text-center">
+            <div className="mx-auto mb-6 p-3 rounded-full bg-rose-light text-rose w-16 h-16 flex items-center justify-center">
+              <AlertCircle className="h-8 w-8" aria-hidden="true" />
+            </div>
+            <h1 className="font-display font-semibold text-2xl text-charcoal mb-2">Session Expired</h1>
+            <p className="text-muted-foreground mb-6">{error || "Your guest session has expired or is invalid."}</p>
+            <Button variant="primary" className="w-full" onClick={() => router.push("/")}>
+              Back to Home
+            </Button>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-charcoal text-warm-white">

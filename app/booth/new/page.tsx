@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/ui/Toast";
 import { apiClient } from "@/lib/api-client";
+import { setGuestSession } from "@/lib/guest-session";
 
 type BoothMode = "guest" | "registered";
 
@@ -19,6 +20,11 @@ interface CreatedRoom {
   id: string;
   inviteLink: string;
   inviteToken: string;
+  participant?: {
+    id: string;
+    guest_session_id: string | null;
+    display_name: string;
+  };
 }
 
 export default function CreateBoothPage() {
@@ -49,12 +55,13 @@ export default function CreateBoothPage() {
         mode,
         displayName: displayName.trim(),
         coupleId: mode === "registered" ? couple?.id : undefined,
-      }) as { room: { id: string }; inviteLink: string; inviteToken: string };
+      }) as { room: { id: string }; inviteLink: string; inviteToken: string; participant?: { id: string; guest_session_id: string | null; display_name: string } };
 
       setCreatedRoom({
         id: data.room.id,
         inviteLink: data.inviteLink,
         inviteToken: data.inviteToken,
+        participant: data.participant,
       });
       showToast({ type: "success", title: "Booth created!", message: "Share the link with your partner." });
     } catch (err) {
@@ -134,12 +141,25 @@ export default function CreateBoothPage() {
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                   Share
                 </Button>
-                <Link href={`/booth/${createdRoom.id}`}>
+                <button
+                  onClick={() => {
+                    if (createdRoom.participant?.guest_session_id) {
+                      setGuestSession({
+                        roomId: createdRoom.id,
+                        guestSessionId: createdRoom.participant.guest_session_id,
+                        displayName: createdRoom.participant.display_name,
+                        joinedAt: new Date().toISOString(),
+                      });
+                    }
+                    router.push(`/booth/${createdRoom.id}`);
+                  }}
+                  className="gap-2"
+                >
                   <Button variant="primary" className="gap-2">
                     <Camera className="h-4 w-4" aria-hidden="true" />
                     Enter booth
                   </Button>
-                </Link>
+                </button>
               </div>
             </CardContent>
           </Card>

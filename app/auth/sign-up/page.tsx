@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User, MailCheck } from "lucide-react";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Card } from "@/components/ui/Card";
+import { Card, CardContent } from "@/components/ui/Card";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/ui/Toast";
 
@@ -24,6 +24,7 @@ export default function SignUpPage() {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -46,16 +47,58 @@ export default function SignUpPage() {
 
     setIsLoading(true);
     try {
-      await signUp(email, password, displayName.trim());
-      showToast({ type: "success", title: "Account created!", message: "Welcome to Together Booth." });
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
-      showToast({ type: "error", title: "Sign up failed", message: "Please try again or use a different email." });
+      const result = await signUp(email, password, displayName.trim());
+      if (result.needsConfirmation) {
+        setNeedsConfirmation(true);
+        showToast({ type: "success", title: "Check your email", message: "We've sent a confirmation link to your email address." });
+      } else {
+        showToast({ type: "success", title: "Account created!", message: "Welcome to Together Booth." });
+        router.push("/dashboard");
+        router.refresh();
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Please try again or use a different email.";
+      showToast({ type: "error", title: "Sign up failed", message: errorMessage });
     } finally {
       setIsLoading(false);
     }
   };
+
+  if (needsConfirmation) {
+    return (
+      <PublicLayout>
+        <div className="w-full max-w-md mx-auto">
+          <div className="text-center mb-8 md:mb-10">
+            <Link href="/" className="font-display font-medium text-2xl md:text-3xl text-foreground hover:opacity-80 transition-opacity inline-block mb-6">
+              Together Booth
+            </Link>
+            <div className="mx-auto mb-4 p-3 rounded-full bg-green-100 text-green-600 w-16 h-16 flex items-center justify-center">
+              <MailCheck className="h-8 w-8" aria-hidden="true" />
+            </div>
+            <h1 className="font-display font-semibold text-3xl md:text-4xl text-charcoal mb-3">Check your email</h1>
+            <p className="text-muted-foreground">We&apos;ve sent a confirmation link to <strong>{email}</strong></p>
+            <p className="text-sm text-muted-foreground mt-2">Click the link in the email to verify your account and access your dashboard.</p>
+          </div>
+
+          <Card variant="outlined" padding="lg">
+            <CardContent className="space-y-4">
+              <p className="text-sm text-muted-foreground text-center">
+                Didn&apos;t receive the email? Check your spam folder or try again.
+              </p>
+              <Button variant="outline" className="w-full gap-2" onClick={() => setNeedsConfirmation(false)}>
+                Resend confirmation email
+              </Button>
+              <Link href="/auth/sign-in" className="block text-center">
+                <Button variant="ghost" className="w-full gap-2">
+                  Already confirmed? Sign in
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      </PublicLayout>
+    );
+  }
 
   return (
     <PublicLayout>

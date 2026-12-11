@@ -40,7 +40,17 @@ const getParticipantsSchema = zod_1.z.object({
         roomId: zod_1.z.string().uuid(),
     }),
 });
-// All routes require authentication
+const getRoomAsGuestSchema = zod_1.z.object({
+    params: zod_1.z.object({
+        roomId: zod_1.z.string().uuid(),
+    }),
+    query: zod_1.z.object({
+        guestSessionId: zod_1.z.string().min(1, "Guest session ID required"),
+    }),
+});
+// Public routes (no auth required)
+router.get("/:roomId/guest", (0, validate_1.validate)(getRoomAsGuestSchema), rooms_controller_1.getRoomAsGuestHandler);
+// All other routes require authentication
 router.use(authenticate_1.authenticate);
 router.post("/", (0, validate_1.validate)(createRoomSchema), rooms_controller_1.createRoomHandler);
 router.get("/:roomId", (0, validate_1.validate)(getRoomSchema), rooms_controller_1.getRoomHandler);

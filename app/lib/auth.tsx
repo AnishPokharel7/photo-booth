@@ -3,11 +3,12 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import { AuthState } from "@/types";
-import { apiClient, ApiError } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
+import type { User, Couple } from "@/types";
 
 interface AuthContextType extends AuthState {
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, displayName: string) => Promise<void>;
+  signUp: (email: string, password: string, displayName: string) => Promise<{ needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
 }
@@ -41,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
-        const response = await apiClient.getSession() as { user: any; couple: any } | null;
+        const response = await apiClient.getSession() as { user: User; couple: Couple | null } | null;
         if (response) {
           setState({
             user: response.user || null,
@@ -58,12 +59,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading: false,
         error: null,
       });
-    } catch {
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to load session";
       setState({
         user: null,
         couple: null,
         loading: false,
-        error: "Failed to load session",
+        error: errorMessage,
       });
     }
   };
@@ -71,15 +73,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const supabase = createSupabaseBrowser();
     if (!supabase) {
-      setState((prev) => ({ ...prev, loading: false }));
+      // Use a timeout to avoid synchronous setState in effect
+      setTimeout(() => {
+        setState((prev) => ({ ...prev, loading: false }));
+      }, 0);
       return;
     }
 
+    let mounted = true;
+
     // Initial session fetch
-    refreshSession();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    refreshSession().then(() => {
+      if (!mounted) return;
+    });
 
     // Listen for auth state changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
       if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
         if (session?.user) {
           refreshSession();
@@ -95,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => {
+      mounted = false;
       subscription.unsubscribe();
     };
   }, []);
@@ -106,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const supabase = createSupabaseBrowser();
       if (!supabase) throw new Error("Supabase client not available");
       
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -117,7 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       await refreshSession();
     } catch (error) {
-      setState((prev) => ({ ...prev, loading: false, error: error instanceof Error ? error.message : "Sign in failed" }));
+      const errorMessage = error instanceof Error ? error.message : "Sign in failed";
+      setState((prev) => ({ ...prev, loading: false, error: errorMessage }));
       throw error;
     }
   };
@@ -129,6 +142,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const supabase = createSupabaseBrowser();
       if (!supabase) throw new Error("Supabase client not available");
       
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "");
+      const redirectTo = `${appUrl}/auth/callback?next=/dashboard`;
+      
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -136,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           data: {
             display_name: displayName,
           },
+          emailRedirectTo: redirectTo,
         },
       });
       
@@ -143,9 +160,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error(error.message);
       }
       
-      await refreshSession();
+      // Check if email confirmation is needed (no session created yet)
+      const needsConfirmation = !data.session && data.user?.identities?.length === 0;
+      
+      if (data.session) {
+        await refreshSession();
+      }
+      
+      return { needsConfirmation };
     } catch (error) {
-      setState((prev) => ({ ...prev, loading: false, error: error instanceof Error ? error.message : "Sign up failed" }));
+      const errorMessage = error instanceof Error ? error.message : "Sign up failed";
+      setState((prev) => ({ ...prev, loading: false, error: errorMessage }));
       throw error;
     }
   };

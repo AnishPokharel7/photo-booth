@@ -32,17 +32,20 @@ async function createRoom(input) {
         .single();
     if (roomError)
         throw roomError;
+    const guestSessionId = input.mode === "guest" ? (0, crypto_1.randomBytes)(16).toString("base64url") : null;
     const participant = {
         room_id: roomData.id,
         user_id: input.userId || null,
-        guest_session_id: input.mode === "guest" ? (0, crypto_1.randomBytes)(16).toString("base64url") : null,
+        guest_session_id: guestSessionId,
         display_name: input.displayName,
         joined_at: new Date(now).toISOString(),
         last_seen_at: new Date(now).toISOString(),
     };
-    const { error: participantError } = await admin
+    const { data: participantData, error: participantError } = await admin
         .from("room_participants")
-        .insert(participant);
+        .insert(participant)
+        .select()
+        .single();
     if (participantError) {
         await admin.from("rooms").delete().eq("id", roomData.id);
         throw participantError;
@@ -50,6 +53,7 @@ async function createRoom(input) {
     return {
         room: { id: roomData.id, ...room, closed_at: null },
         token,
+        participant: participantData,
     };
 }
 async function getRoom(roomId) {

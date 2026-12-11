@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/ui/Toast";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { setGuestSession } from "@/lib/guest-session";
 
 type InviteStatus = "validating" | "valid" | "invalid" | "expired" | "full" | "joined";
 
@@ -19,6 +20,16 @@ interface InviteData {
   creatorName: string;
   status: InviteStatus;
   isRegistered: boolean;
+}
+
+interface JoinResponse {
+  participant?: {
+    id: string;
+    guest_session_id: string | null;
+    display_name: string;
+  };
+  room?: { id: string };
+  success?: boolean;
 }
 
 export default function InvitePage() {
@@ -74,6 +85,20 @@ export default function InvitePage() {
       } else {
         data = await apiClient.joinInvite(token, displayName.trim());
       }
+      
+      // Store guest session for non-authenticated users
+      if (!user && data && typeof data === "object") {
+        const joinData = data as JoinResponse;
+        if (joinData.participant?.guest_session_id) {
+          setGuestSession({
+            roomId,
+            guestSessionId: joinData.participant.guest_session_id,
+            displayName: displayName.trim(),
+            joinedAt: new Date().toISOString(),
+          });
+        }
+      }
+      
       showToast({ type: "success", title: "Joined!", message: "Welcome to the booth." });
       router.push(`/booth/${roomId}`);
       router.refresh();

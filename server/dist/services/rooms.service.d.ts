@@ -27,6 +27,7 @@ export interface CreateRoomInput {
 export declare function createRoom(input: CreateRoomInput): Promise<{
     room: Room;
     token: string;
+    participant: RoomParticipant;
 }>;
 export declare function getRoom(roomId: string): Promise<{
     status: string;

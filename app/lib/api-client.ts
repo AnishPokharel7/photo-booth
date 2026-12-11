@@ -142,6 +142,11 @@ class ApiClient {
     return this.get(`/rooms/${roomId}/participants`);
   }
 
+  // Guest endpoint for fetching room data
+  async getRoomAsGuest(roomId: string, guestSessionId: string) {
+    return this.get(`/rooms/${roomId}/guest`, { guestSessionId });
+  }
+
   // Invitations
   async validateInvite(token: string) {
     return this.get(`/invites/${token}`);

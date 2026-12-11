@@ -1,6 +1,6 @@
-import { Response } from "express";
+import { Response, Request } from "express";
 import { AuthenticatedRequest } from "../middleware/authenticate";
-import { createRoom, getRoom, joinRoom, leaveRoom, getRoomWithParticipants, findRoomByToken, getRoomParticipants } from "../services/rooms.service";
+import { createRoom, getRoom, joinRoom, leaveRoom, getRoomWithParticipants, findRoomByToken, getRoomParticipants, getRoomWithParticipants as getRoomWithParticipantsService } from "../services/rooms.service";
 import { getSupabaseAdmin } from "../config/supabase";
 import { randomBytes, createHash } from "crypto";
 import { env } from "../config/env";
@@ -20,6 +20,7 @@ export async function createRoomHandler(req: AuthenticatedRequest, res: Response
         room: result.room,
         inviteLink,
         inviteToken: result.token,
+        participant: result.participant,
       },
       message: "Room created successfully",
     });
@@ -97,5 +98,58 @@ export async function getRoomParticipantsHandler(req: AuthenticatedRequest, res:
   } catch (error) {
     console.error("Get participants error:", error);
     res.status(500).json({ success: false, error: { code: "INTERNAL_ERROR", message: "Failed to get participants" } });
+  }
+}
+
+export async function getRoomAsGuestHandler(req: Request, res: Response): Promise<void> {
+  try {
+    const roomId = req.params.roomId;
+    const guestSessionId = req.query.guestSessionId as string;
+
+    if (!guestSessionId) {
+      res.status(400).json({ success: false, error: { code: "MISSING_GUEST_SESSION", message: "Guest session ID required" } });
+      return;
+    }
+
+    const admin = getSupabaseAdmin() as any;
+
+    // Verify the guest session exists and is active in this room
+    const { data: participant, error: participantError } = await admin
+      .from("room_participants")
+      .select("*")
+      .eq("room_id", roomId)
+      .eq("guest_session_id", guestSessionId)
+      .is("left_at", null)
+      .maybeSingle();
+
+    if (participantError || !participant) {
+      res.status(403).json({ success: false, error: { code: "INVALID_GUEST_SESSION", message: "Invalid or expired guest session" } });
+      return;
+    }
+
+    // Get room with participants
+    const roomData = await getRoomWithParticipantsService(roomId);
+    if (!roomData) {
+      res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Room not found" } });
+      return;
+    }
+
+    // Check if room is expired
+    if (roomData.room.status === "expired" || new Date(roomData.room.expires_at).getTime() <= Date.now()) {
+      res.status(410).json({ success: false, error: { code: "EXPIRED", message: "Room has expired" } });
+      return;
+    }
+
+    res.json({
+      success: true,
+      data: {
+        room: roomData.room,
+        participants: roomData.participants,
+        currentParticipant: participant,
+      },
+    });
+  } catch (error) {
+    console.error("Get room as guest error:", error);
+    res.status(500).json({ success: false, error: { code: "INTERNAL_ERROR", message: "Failed to get room" } });
   }
 }
